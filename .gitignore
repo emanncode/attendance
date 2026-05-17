@@ -1,0 +1,22 @@
+# Database config
+config/database.php
+
+# Test files
+test*.php
+generate-password.php
+reset-admin.php
+
+# Environment
+.env
+.env.local
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
