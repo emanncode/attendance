@@ -1,3 +1,5 @@
+import CheckInForm from '@/components/CheckInForm';
+
 export default function Home() {
   return (
     <div className="min-h-screen bg-surface">
@@ -11,9 +13,7 @@ export default function Home() {
           </p>
         </header>
 
-        <div className="text-center text-text-muted">
-          <p>Check-in form will go here next...</p>
-        </div>
+        <CheckInForm />
       </div>
     </div>
   );

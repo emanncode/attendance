@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
-import { checkIn, CheckInData } from '@/services/api';
+import { checkIn,  type CheckInData } from '@/services/api';
 import { MapPin, Clock, Loader2 } from 'lucide-react';
 
 export default function CheckInForm() {
@@ -13,7 +13,7 @@ export default function CheckInForm() {
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [gettingLocation, setGettingLocation] = useState(false);
 
-  // Get user's current location
+  // Get user's current locationCheckInData
   const getLocation = () => {
     setGettingLocation(true);
     setMessage(null);
@@ -194,7 +194,7 @@ export default function CheckInForm() {
                 Checking in...
               </>
             ) : (
-              'Check In'/CheckInForm.tsx
+              'Check In'
             )}
           </Button>
         </form>
