@@ -110,7 +110,7 @@ export default function CheckOutForm() {
   };
 
   return (
-    <Card className="w-full max-w-2xl mx-auto">
+    <Card className="w-full">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <LogOut className="h-5 w-5 text-danger" />
@@ -138,13 +138,7 @@ export default function CheckOutForm() {
           </div>
           <div className="space-y-2">
             <label className="text-sm font-medium text-text">Location *</label>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={getLocation}
-              disabled={gettingLocation || loading}
-              className="w-full"
-            >
+            <Button type="button" variant="outline" onClick={getLocation}>
               {gettingLocation ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -184,8 +178,7 @@ export default function CheckOutForm() {
 
           <Button
             type="submit"
-            disabled={loading || !location}
-            className="w-full bg-danger hover:bg-danger-dark"
+            variant="success" // Changed from custom class
             size="lg"
           >
             {loading ? (

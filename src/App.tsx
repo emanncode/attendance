@@ -7,7 +7,7 @@ function App() {
   return (
     <Router>
       <div className="min-h-screen">
-        <nav className="bg-white border-b border-border shadow-sm">
+        {/* <nav className="bg-white border-b border-border shadow-sm">
           <div className="container mx-auto px-4">
             <div className="flex items-center justify-between h-16">
               <Link to="/" className="text-xl font-bold text-primary">
@@ -21,7 +21,7 @@ function App() {
               </Link>
             </div>
           </div>
-        </nav>
+        </nav> */}
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/admin/login" element={<AdminLogin />} />

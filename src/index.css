@@ -2,9 +2,9 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap");
 
 @theme {
-  /* Color Palette for Attendance System */
-  --color-primary: #2563eb;
-  --color-primary-dark: #1d4ed8;
+  /* Color Palette for Attendance System (Rouvoo Brand) */
+  --color-primary: #FF6B00;
+  --color-primary-dark: #E66000;
   --color-success: #10b981;
   --color-success-dark: #059669;
   --color-danger: #ef4444;
@@ -14,7 +14,7 @@
   --color-bg: #ffffff;
   --color-surface: #f8fafc;
   --color-border: #e2e8f0;
-  --color-text: #1e293b;
+  --color-text: #0A0A0A;
   --color-text-muted: #64748b;
 
   /* Fonts */
