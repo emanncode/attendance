@@ -153,7 +153,7 @@ export default function CheckInForm() {
             />
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-text">Location *</label>
+            {/* <label className="text-sm font-medium text-text">Location *</label> */}
             <Button type="button" variant="outline" onClick={getLocation}>
               {gettingLocation ? (
                 <>
@@ -192,6 +192,7 @@ export default function CheckInForm() {
           )}
           <Button
             type="submit"
+            disabled={loading || !location}
             variant="success"
             size="lg"
           >

@@ -12,8 +12,8 @@ function Card({
       data-slot="card"
       data-size={size}
       className={cn(
-        "flex flex-col gap-4 overflow-hidden rounded-xl bg-white border border-border py-4 text-xs shadow-sm",
-        className,
+        "flex flex-col gap-4 overflow-hidden rounded-3xl bg-white/88 backdrop-blur-xl border border-white/60 py-5 text-xs shadow-[0_10px_40px_rgba(15,23,42,0.08)] transition-all duration-300",
+        className,  
       )}
       {...props}
     />

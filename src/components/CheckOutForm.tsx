@@ -137,7 +137,7 @@ export default function CheckOutForm() {
             />
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-text">Location *</label>
+            {/* <label className="text-sm font-medium text-text">Location *</label> */}
             <Button type="button" variant="outline" onClick={getLocation}>
               {gettingLocation ? (
                 <>
@@ -178,7 +178,8 @@ export default function CheckOutForm() {
 
           <Button
             type="submit"
-            variant="success" // Changed from custom class
+            variant="success"
+            disabled={loading || !location}
             size="lg"
           >
             {loading ? (

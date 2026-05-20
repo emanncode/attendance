@@ -48,7 +48,8 @@ export default function Home() {
     <div
       style={{
         minHeight: "100vh",
-        background: "#fff",
+        background:
+          "radial-gradient(circle at top right, rgba(255,107,0,0.06), transparent 25%), #f8fafc",
         fontFamily: "var(--font-body)",
       }}
     >
@@ -167,7 +168,8 @@ export default function Home() {
                 style={{
                   fontFamily: "'Playfair Display', Georgia, serif",
                   fontStyle: "italic",
-                  fontSize: 13,
+                  fontSize: 15,
+                  lineHeight: 1.6,
                   color: "rgba(255,255,255,0.55)",
                   letterSpacing: "0.04em",
                   marginBottom: 6,
@@ -190,7 +192,8 @@ export default function Home() {
               </div>
               <div
                 style={{
-                  fontSize: 13,
+                  fontSize: 15,
+                  lineHeight: 1.6,
                   color: "rgba(255,255,255,0.55)",
                   fontWeight: 400,
                   letterSpacing: "0.03em",
@@ -238,7 +241,8 @@ export default function Home() {
         <div
           style={{
             flex: 1,
-            background: "#fff",
+            background:
+              "radial-gradient(circle at top right, rgba(255,107,0,0.06), transparent 25%), #f8fafc",
             display: "flex",
             flexDirection: "column",
             justifyContent: "center",
@@ -247,13 +251,52 @@ export default function Home() {
             overflowY: "auto",
           }}
         >
-          <div style={{ width: "100%", maxWidth: "580px", margin: "0 auto" }}>
+          <div
+            style={{
+              width: "100%",
+              maxWidth: "620px",
+              margin: "0 auto",
+              background: "rgba(255,255,255,0.72)",
+              backdropFilter: "blur(20px)",
+              WebkitBackdropFilter: "blur(20px)",
+              border: "1px solid rgba(255,255,255,0.6)",
+              borderRadius: "28px",
+              padding: "36px",
+              boxShadow:
+                "0 20px 60px rgba(15,23,42,0.08), 0 8px 24px rgba(15,23,42,0.04)",
+            }}
+          >
             {/* Header */}
+            {/* <div
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "8px 14px",
+                borderRadius: 999,
+                background: "rgba(16,185,129,0.08)",
+                color: "#059669",
+                fontSize: 13,
+                fontWeight: 600,
+                marginBottom: 22,
+              }}
+            >
+              <div
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  background: "#10b981",
+                }}
+              />
+              Attendance Portal
+            </div> */}
             <div style={{ marginBottom: 28 }}>
               <div
                 style={{
-                  fontSize: 26,
-                  fontWeight: 600,
+                  fontSize: 38,
+                  fontWeight: 700,
+                  lineHeight: 1.1,
                   color: "#0f172a",
                   letterSpacing: "-0.02em",
                   marginBottom: 5,
@@ -261,14 +304,14 @@ export default function Home() {
               >
                 {headerContent.title}
               </div>
-              <div style={{ fontSize: 13, color: "#64748b" }}>
+              <div style={{ fontSize: 15, lineHeight: 1.6, color: "#64748b" }}>
                 {headerContent.sub}
               </div>
             </div>
             <div
               style={{
                 display: "flex",
-                background: "#f1f5f9",
+                background: "rgba(226,232,240,0.45)",
                 borderRadius: 10,
                 padding: 4,
                 marginBottom: 28,
@@ -288,18 +331,24 @@ export default function Home() {
                       border: "none",
                       borderRadius: 7,
                       fontFamily: "var(--font-body)",
-                      fontSize: 13,
+                      fontSize: 15,
+                      lineHeight: 1.6,
                       fontWeight: 500,
                       cursor: "pointer",
                       transition: "all 0.25s",
-                      background: isActive ? "#fff" : "transparent",
+                      transform: isActive
+                        ? "translateY(-1px)"
+                        : "translateY(0)",
+                      background: isActive
+                        ? "linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)"
+                        : "transparent",
                       color: isActive
                         ? isIn
                           ? "var(--color-success)"
                           : "var(--color-danger)"
                         : "#64748b",
                       boxShadow: isActive
-                        ? "0 1px 4px rgba(0,0,0,0.1)"
+                        ? "0 10px 25px rgba(15,23,42,0.08)"
                         : "none",
                     }}
                   >
@@ -308,6 +357,32 @@ export default function Home() {
                 );
               })}
             </div>
+            <div
+              style={{
+                position: "absolute",
+                width: 420,
+                height: 420,
+                borderRadius: "50%",
+                background: "rgba(255,107,0,0.08)",
+                filter: "blur(120px)",
+                top: -120,
+                right: -100,
+                pointerEvents: "none",
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                width: 420,
+                height: 420,
+                borderRadius: "50%",
+                background: "rgba(255,107,0,0.08)",
+                filter: "blur(120px)",
+                bottom: -120,
+                left: -100,
+                pointerEvents: "none",
+              }}
+            />
             {activeTab === "check-in" ? <CheckInForm /> : <CheckOutForm />}
           </div>
         </div>
