@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_BASE_URL = "http://localhost/attendance-backend/api";
+const API_BASE_URL = 'http://attendance.local';
 
 const api = axios.create({
   baseURL: API_BASE_URL,

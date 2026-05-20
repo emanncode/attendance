@@ -1,16 +1,28 @@
-import { useState } from 'react';
-import { Button } from './ui/button';
-import { Input } from './ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
-import { checkIn,  type CheckInData } from '@/services/api';
-import { MapPin, Clock, Loader2 } from 'lucide-react';
+import { useState } from "react";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "./ui/card";
+import { checkIn, type CheckInData } from "@/services/api";
+import { MapPin, Clock, Loader2 } from "lucide-react";
 
 export default function CheckInForm() {
-  const [name, setName] = useState('');
-  const [designation, setDesignation] = useState('');
+  const [name, setName] = useState("");
+  const [designation, setDesignation] = useState("");
   const [loading, setLoading] = useState(false);
-  const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [location, setLocation] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
+  const [message, setMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
   const [gettingLocation, setGettingLocation] = useState(false);
 
   // Get user's current locationCheckInData
@@ -19,7 +31,10 @@ export default function CheckInForm() {
     setMessage(null);
 
     if (!navigator.geolocation) {
-      setMessage({ type: 'error', text: 'Geolocation is not supported by your browser' });
+      setMessage({
+        type: "error",
+        text: "Geolocation is not supported by your browser",
+      });
       setGettingLocation(false);
       return;
     }
@@ -30,13 +45,19 @@ export default function CheckInForm() {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
         });
-        setMessage({ type: 'success', text: 'Location captured successfully!' });
+        setMessage({
+          type: "success",
+          text: "Location captured successfully!",
+        });
         setGettingLocation(false);
       },
       (error) => {
-        setMessage({ type: 'error', text: `Unable to get location: ${error.message}` });
+        setMessage({
+          type: "error",
+          text: `Unable to get location: ${error.message}`,
+        });
         setGettingLocation(false);
-      }
+      },
     );
   };
 
@@ -47,12 +68,12 @@ export default function CheckInForm() {
 
     // Validation
     if (!name.trim() || !designation.trim()) {
-      setMessage({ type: 'error', text: 'Please fill in all fields' });
+      setMessage({ type: "error", text: "Please fill in all fields" });
       return;
     }
 
     if (!location) {
-      setMessage({ type: 'error', text: 'Please capture your location first' });
+      setMessage({ type: "error", text: "Please capture your location first" });
       return;
     }
 
@@ -69,18 +90,20 @@ export default function CheckInForm() {
       const response = await checkIn(data);
 
       if (response.success) {
-        setMessage({ type: 'success', text: response.message });
+        setMessage({ type: "success", text: response.message });
         // Clear form
-        setName('');
-        setDesignation('');
+        setName("");
+        setDesignation("");
         setLocation(null);
       } else {
-        setMessage({ type: 'error', text: response.message });
+        setMessage({ type: "error", text: response.message });
       }
     } catch (error: any) {
-      setMessage({ 
-        type: 'error', 
-        text: error.response?.data?.message || 'Failed to check in. Please try again.' 
+      setMessage({
+        type: "error",
+        text:
+          error.response?.data?.message ||
+          "Failed to check in. Please try again.",
       });
     } finally {
       setLoading(false);
@@ -94,9 +117,7 @@ export default function CheckInForm() {
           <Clock className="h-5 w-5 text-success" />
           Check In
         </CardTitle>
-        <CardDescription>
-          Record your arrival time and location
-        </CardDescription>
+        <CardDescription>Record your arrival time and location</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleCheckIn} className="space-y-6">
@@ -118,7 +139,10 @@ export default function CheckInForm() {
 
           {/* Designation Input */}
           <div className="space-y-2">
-            <label htmlFor="designation" className="text-sm font-medium text-text">
+            <label
+              htmlFor="designation"
+              className="text-sm font-medium text-text"
+            >
               Designation *
             </label>
             <Input
@@ -134,9 +158,7 @@ export default function CheckInForm() {
 
           {/* Location Capture */}
           <div className="space-y-2">
-            <label className="text-sm font-medium text-text">
-              Location *
-            </label>
+            <label className="text-sm font-medium text-text">Location *</label>
             <Button
               type="button"
               variant="outline"
@@ -163,7 +185,8 @@ export default function CheckInForm() {
             </Button>
             {location && (
               <p className="text-xs text-text-muted mt-1">
-                Lat: {location.latitude.toFixed(6)}, Lng: {location.longitude.toFixed(6)}
+                Lat: {location.latitude.toFixed(6)}, Lng:{" "}
+                {location.longitude.toFixed(6)}
               </p>
             )}
           </div>
@@ -172,9 +195,9 @@ export default function CheckInForm() {
           {message && (
             <div
               className={`p-4 rounded-lg ${
-                message.type === 'success'
-                  ? 'bg-success/10 text-success-dark border border-success/20'
-                  : 'bg-danger/10 text-danger-dark border border-danger/20'
+                message.type === "success"
+                  ? "bg-success/10 text-success-dark border border-success/20"
+                  : "bg-danger/10 text-danger-dark border border-danger/20"
               }`}
             >
               {message.text}
@@ -194,7 +217,7 @@ export default function CheckInForm() {
                 Checking in...
               </>
             ) : (
-              'Check In'
+              "Check In"
             )}
           </Button>
         </form>
