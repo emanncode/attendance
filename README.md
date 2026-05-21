@@ -1,73 +1,58 @@
-# Attendance System - Backend API
+## Troubleshooting
 
-PHP backend for employee attendance tracking system with geolocation support.
+### "Access denied for user"
+Create a dedicated database user instead of using root:
+```sql
+CREATE USER 'attendance_user'@'localhost' IDENTIFIED BY 'your_db_password';
+GRANT ALL PRIVILEGES ON attendance_db.* TO 'attendance_user'@'localhost';
+```
 
-## Features
-
-- ✅ Employee check-in/check-out with timestamp
-- 📍 Location tracking (latitude & longitude)
-- 👤 Employee name and designation capture
-- 🔐 Admin authentication
-- 📊 Attendance records management
-- 📥 CSV export functionality
-
-## Requirements
-
-- PHP 7.4 or higher
-- MySQL 5.7 or higher / MariaDB 10.4 or higher
-- Apache/Nginx web server
-- PDO PHP Extension
-- JSON PHP Extension
-
-## Installation
-
-### 1. Clone the repository
-
+### "Permission denied"
+Fix file permissions:
 ```bash
-git clone https://github.com/YOUR_USERNAME/attendance-backend.git
-cd attendance-backend
+sudo chmod -R 755 /path/to/attendance-backend
+sudo chown -R $USER:www-data /path/to/attendance-backend
 ```
 
-### 2. Configure Database
-
-Copy the example database configuration:
-
+### "Could not reach server"
+Restart Apache:
 ```bash
-cp config/database.example.php config/database.php
+sudo systemctl restart apache2
+sudo systemctl status apache2
 ```
 
-Edit `config/database.php` with your database credentials:
-
-```php
-private $host = "localhost";
-private $db_name = "attendance_db";
-private $username = "root";
-private $password = "your_password_here";
-```
-
-### 3. Create Database
-
-Import the SQL schema:
-
+Check Apache logs:
 ```bash
-mysql -u root -p < database.sql
+sudo tail -f /var/log/apache2/attendance_error.log
 ```
 
-Or use phpMyAdmin:
-1. Go to http://localhost/phpmyadmin
-2. Create database named `attendance_db`
-3. Import `database.sql`
+## Development
 
-### 4. Configure CORS (Optional)
-
-If your frontend runs on a different port, update `config/cors.php`:
-
-```php
-header("Access-Control-Allow-Origin: http://localhost:5173");
+**Start services:**
+```bash
+sudo systemctl start apache2
+sudo systemctl start mysql
 ```
 
-## API Endpoints
+**Stop services:**
+```bash
+sudo systemctl stop apache2
+sudo systemctl stop mysql
+```
 
-### Public Endpoints
+**View logs:**
+```bash
+# Apache error log
+sudo tail -f /var/log/apache2/attendance_error.log
 
-#### Check In
+# Apache access log
+sudo tail -f /var/log/apache2/attendance_access.log
+```
+
+## License
+
+MIT License
+
+## Author
+
+EmannCode - Full Stack Developer
