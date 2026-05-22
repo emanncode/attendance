@@ -5,6 +5,7 @@ config/database.php
 test*.php
 generate-password.php
 reset-admin.php
+reset-admin-password.php
 
 # Environment
 .env

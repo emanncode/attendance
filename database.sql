@@ -36,4 +36,4 @@ VALUES
     'admin',
     'REDACTED_ADMIN_PASSWORD_HASH'
   ) ON DUPLICATE KEY
-UPDATE username = username;
+UPDATE password = VALUES(password);
