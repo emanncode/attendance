@@ -53,14 +53,14 @@ export default function AdminLogin() {
       {/* Ambient Background */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div
-          className="absolute top-[10%] left-[15%] w-[420px] h-[420px] rounded-full blur-3xl"
+          className="absolute top-[10%] left-[15%] w-105 h-105 rounded-full blur-3xl"
           style={{
             background: "rgba(255,107,0,0.08)",
           }}
         />
 
         <div
-          className="absolute bottom-[5%] right-[10%] w-[400px] h-[400px] rounded-full blur-3xl"
+          className="absolute bottom-[5%] right-[10%] w-100 h-100 rounded-full blur-3xl"
           style={{
             background: "rgba(255,107,0,0.06)",
           }}
@@ -97,7 +97,7 @@ export default function AdminLogin() {
 
         {/* Main Card */}
         <div
-          className="relative overflow-hidden rounded-[32px] border border-white/10 backdrop-blur-2xl p-8 md:p-10"
+          className="relative overflow-hidden rounded-4xl border border-white/10 backdrop-blur-2xl p-8 md:p-10"
           style={{
             background: "rgba(255,255,255,0.82)",
             boxShadow:
@@ -161,7 +161,7 @@ export default function AdminLogin() {
 
                   <button
                     type="button"
-                    className="text-xs font-medium text-primary hover:opacity-80 transition-opacity"
+                    className="text-xs font-medium text-primary hover:opacity-80 transition-opacity cursor-pointer"
                     onClick={() => alert("Contact system administrator")}
                   >
                     Forgot Password?
@@ -191,7 +191,7 @@ export default function AdminLogin() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="w-full h-12 rounded-2xl text-sm font-semibold bg-gradient-to-r from-[#FF6B00] to-[#ff7b1f] hover:scale-[1.01] transition-all duration-300 shadow-lg hover:shadow-xl"
+                className="w-full h-12 rounded-2xl text-sm font-semibold bg-linear-to-r from-primary to-[#ff7b1f] hover:scale-[1.01] transition-all duration-300 shadow-lg hover:shadow-xl"
               >
                 {loading ? (
                   <>
@@ -206,16 +206,6 @@ export default function AdminLogin() {
                 )}
               </Button>
             </form>
-
-            {/* Footer */}
-            <div className="mt-8 pt-6 border-t border-slate-200/70 text-center">
-              <button
-                onClick={() => navigate("/")}
-                className="text-sm text-slate-500 hover:text-slate-900 transition-colors"
-              >
-                ← Back to Employee Portal
-              </button>
-            </div>
           </div>
         </div>
       </div>
