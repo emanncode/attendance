@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   getAllRecords,
@@ -7,6 +7,7 @@ import {
 } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import AttendanceChart from "@/components/AttendanceChart";
 import {
   Table,
   TableBody,
@@ -16,7 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Download, LogOut, Search, Calendar } from "lucide-react";
+import { Download, LogOut, Search } from "lucide-react";
 import { format } from "date-fns";
 
 export default function Admin() {
@@ -28,27 +29,10 @@ export default function Admin() {
   const [endDate, setEndDate] = useState("");
   const adminUsername = localStorage.getItem("admin_username");
 
-  useEffect(() => {
-    const token = localStorage.getItem("admin_token");
-    if (!token) {
-      navigate("/admin/login");
-    } else {
-      fetchRecords();
-    }
-  }, []);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      fetchRecords();
-    }, 10000);
-
-    return () => clearInterval(interval);
-  }, [startDate, endDate, searchName]);
-
-  const fetchRecords = async () => {
+  const fetchRecords = useCallback(async () => {
     setLoading(true);
     try {
-      const params: any = {};
+      const params: Record<string, string> = {};
       if (startDate) params.start_date = startDate;
       if (endDate) params.end_date = endDate;
       if (searchName) params.employee_name = searchName;
@@ -62,7 +46,25 @@ export default function Admin() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [startDate, endDate, searchName]);
+
+  useEffect(() => {
+    const token = localStorage.getItem("admin_token");
+    if (!token) {
+      navigate("/admin/login");
+    } else {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      void fetchRecords();
+    }
+  }, [navigate, fetchRecords]);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      fetchRecords();
+    }, 10000);
+
+    return () => clearInterval(interval);
+  }, [fetchRecords]);
 
   const handleLogout = () => {
     localStorage.removeItem("admin_token");
@@ -71,7 +73,7 @@ export default function Admin() {
   };
 
   const handleExport = () => {
-    const params: any = {};
+    const params: Record<string, string> = {};
     if (startDate) params.start_date = startDate;
     if (endDate) params.end_date = endDate;
     exportRecords(params);
@@ -201,10 +203,10 @@ export default function Admin() {
           <div className="flex items-center justify-between">
             <div>
               <div className="flex items-center gap-3 mb-1">
-                <div className="w-15 md:w-13 aspect-square rounded-2xl bg-linear-to-br from-primary to-[#ff8c3a] flex items-center justify-center shadow-lg">
-                  <Calendar className="h-5 w-5 text-white" />
-                </div>
-
+                <h1 className="text-5xl font-bold tracking-tight text-slate-900">
+                  ROUVOO<span className="text-primary">.</span>
+                </h1>
+                {/* Replace with Rouvoo logo */}
                 <div>
                   <h1 className="text-2xl font-bold tracking-tight text-slate-900">
                     Attendance Dashboard
@@ -471,8 +473,11 @@ export default function Admin() {
           </div>
         </div>
 
+        {/* Chart */}
+        <AttendanceChart records={records} />
+
         {/* Export Button */}
-        <div className="flex justify-end mb-4">
+        <div className="flex justify-end my-4">
           <Button
             onClick={handleExport}
             className="rounded-2xl h-11 px-5 bg-white/80 border border-white/60 text-slate-900 hover:bg-white shadow-md"

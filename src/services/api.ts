@@ -56,14 +56,14 @@ export interface AdminData {
 }
 
 // Employee Endpoints
-export const checkIn = async (data: CheckInData): Promise<ApiResponse<any>> => {
+export const checkIn = async (data: CheckInData): Promise<ApiResponse<Record<string, never>>> => {
   const response = await api.post("/check-in.php", data);
   return response.data;
 };
 
 export const checkOut = async (
   data: CheckOutData,
-): Promise<ApiResponse<any>> => {
+): Promise<ApiResponse<{ duration?: string }>> => {
   const response = await api.post("/check-out.php", data);
   return response.data;
 };
@@ -100,7 +100,7 @@ export const exportRecords = (
     end_date?: string;
   } = {},
 ): void => {
-  const queryString = new URLSearchParams(params as any).toString();
+  const queryString = new URLSearchParams(params as Record<string, string>).toString();
   window.open(`${API_BASE_URL}/admin/export.php?${queryString}`, "_blank");
 };
 

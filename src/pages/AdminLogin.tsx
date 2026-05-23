@@ -1,4 +1,5 @@
 import { useState } from "react";
+import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,8 +36,12 @@ export default function AdminLogin() {
       } else {
         setError(response.message || "Login failed");
       }
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Invalid username or password");
+    } catch (err: unknown) {
+      let errorMessage = "Invalid username or password";
+      if (axios.isAxiosError(err)) {
+        errorMessage = err.response?.data?.message || errorMessage;
+      }
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -79,13 +84,6 @@ export default function AdminLogin() {
       <div className="relative z-10 w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          {/* <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 backdrop-blur-xl mb-5">
-            <ShieldCheck className="h-4 w-4 text-emerald-400" />
-            <span className="text-xs font-medium text-white/70 tracking-wide">
-              Secure Admin Portal
-            </span>
-          </div> */}
-
           <h1 className="text-5xl font-bold tracking-tight text-white mb-3">
             ROUVOO<span className="text-primary">.</span>
           </h1>

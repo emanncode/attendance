@@ -1,4 +1,5 @@
 import { useState } from "react";
+import axios from "axios";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import {
@@ -98,12 +99,14 @@ export default function CheckInForm() {
       } else {
         setMessage({ type: "error", text: response.message });
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
+      let errorMessage = "Failed to check in. Please try again.";
+      if (axios.isAxiosError(error)) {
+        errorMessage = error.response?.data?.message || errorMessage;
+      }
       setMessage({
         type: "error",
-        text:
-          error.response?.data?.message ||
-          "Failed to check in. Please try again.",
+        text: errorMessage,
       });
     } finally {
       setLoading(false);
