@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_BASE_URL = 'http://attendance.local';
+const API_BASE_URL = "http://attendance.local";
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -53,7 +53,9 @@ export interface AdminData {
   token: string;
 }
 
-export const checkIn = async (data: CheckInData): Promise<ApiResponse<Record<string, never>>> => {
+export const checkIn = async (
+  data: CheckInData,
+): Promise<ApiResponse<Record<string, never>>> => {
   const response = await api.post("/check-in.php", data);
   return response.data;
 };
@@ -96,20 +98,27 @@ export const exportRecords = (
     end_date?: string;
   } = {},
 ): void => {
-  const queryString = new URLSearchParams(params as Record<string, string>).toString();
+  const queryString = new URLSearchParams(
+    params as Record<string, string>,
+  ).toString();
   window.open(`${API_BASE_URL}/admin/export.php?${queryString}`, "_blank");
 };
 
-export const updateRecord = async (id: string, data: {
-  check_in_time?: string;
-  check_out_time?: string;
-}): Promise<ApiResponse<any>> => {
-  const response = await api.put('/admin/update-record.php', { id, ...data });
+export const updateRecord = async (
+  id: string,
+  data: {
+    check_in_time?: string;
+    check_out_time?: string;
+  },
+): Promise<ApiResponse<any>> => {
+  const response = await api.put("/admin/update-record.php", { id, ...data });
   return response.data;
 };
 
 export const deleteRecord = async (id: string): Promise<ApiResponse<any>> => {
-  const response = await api.delete('/admin/delete-record.php', { data: { id } });
+  const response = await api.delete("/admin/delete-record.php", {
+    data: { id },
+  });
   return response.data;
 };
 
@@ -122,7 +131,14 @@ export const createRecord = async (data: {
   check_in_lat?: number;
   check_in_lng?: number;
 }): Promise<ApiResponse<any>> => {
-  const response = await api.post('/admin/create-record.php', data);
+  const response = await api.post("/admin/create-record.php", data);
+  return response.data;
+};
+
+export const getEmployees = async (): Promise<
+  ApiResponse<Array<{ employee_name: string; designation: string }>>
+> => {
+  const response = await api.get("admin/get-employees.php");
   return response.data;
 };
 

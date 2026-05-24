@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import axios from "axios";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -9,7 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "./ui/card";
-import { checkIn, type CheckInData } from "@/services/api";
+import { checkIn, type CheckInData, getEmployees } from "@/services/api";
 import { MapPin, Clock, Loader2 } from "lucide-react";
 
 export default function CheckInForm() {
@@ -25,6 +25,10 @@ export default function CheckInForm() {
     text: string;
   } | null>(null);
   const [gettingLocation, setGettingLocation] = useState(false);
+  const [employees, setEmployees] = useState<
+    Array<{ employee_name: string; designation: string }>
+  >([]);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
 
   // Get user's current locationCheckInData
   const getLocation = () => {
@@ -62,8 +66,49 @@ export default function CheckInForm() {
     );
   };
 
+  useEffect(() => {
+    const fetchEmployees = async () => {
+      const response = await getEmployees();
+      if (response.success && response.data) {
+        setEmployees(response.data);
+      }
+    };
+    fetchEmployees();
+}, []);
+
+  // Handle name change with suggestions
+  const handleNameChange = (value: string) => {
+    setName(value);
+
+    if (value.length > 0) {
+      const matches = employees
+        .filter((emp) =>
+          emp.employee_name.toLowerCase().includes(value.toLowerCase()),
+        )
+        .map((emp) => emp.employee_name)
+        .slice(0, 5);
+      setSuggestions(matches);
+    } else {
+      setSuggestions([]);
+    }
+  };
+
+  // Validate name/designation match
+  const validateEmployee = () => {
+    const employee = employees.find((emp) => emp.employee_name === name);
+
+    if (employee && employee.designation !== designation) {
+      setMessage({
+        type: "error",
+        text: `Wrong designation! ${name} is a ${employee.designation}`,
+      });
+      return false;
+    }
+    return true;
+  };
+
   // Handle check-in submission
-  const handleCheckIn = async (e: React.FormEvent) => {
+ const handleCheckIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage(null);
 
@@ -75,6 +120,10 @@ export default function CheckInForm() {
 
     if (!location) {
       setMessage({ type: "error", text: "Please capture your location first" });
+      return;
+    }
+
+    if(!validateEmployee()) {
       return;
     }
 
@@ -133,10 +182,32 @@ export default function CheckInForm() {
               type="text"
               placeholder="Enter your full name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => handleNameChange(e.target.value)}
               disabled={loading}
               required
             />
+            {/* Autocomplete suggestions */}
+            {suggestions.length > 0 && (
+              <div className="absolute z-10 w-full mt-1 bg-white border border-border rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                {suggestions.map((suggestion, index) => (
+                  <button
+                    key={index}
+                    type="button"
+                    onClick={() => {
+                      setName(suggestion);
+                      const emp = employees.find(
+                        (e) => e.employee_name === suggestion,
+                      );
+                      if (emp) setDesignation(emp.designation);
+                      setSuggestions([]);
+                    }}
+                    className="w-full px-4 py-2 text-left hover:bg-slate-50 text-sm"
+                  >
+                    {suggestion}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <div className="space-y-2">
             <label

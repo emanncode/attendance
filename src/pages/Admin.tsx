@@ -61,14 +61,14 @@ export default function Admin() {
   }, [navigate, fetchRecords]);
 
   useEffect(() => {
-  const interval = setInterval(() => {
-    fetchRecords();
-  }, 10000); //
+    const interval = setInterval(() => {
+      fetchRecords();
+    }, 10000);
 
-  return () => clearInterval(interval);
-}, [startDate, endDate, searchName]);
+    return () => clearInterval(interval);
+  }, [fetchRecords]);
 
-const handleLogout = () => {
+  const handleLogout = () => {
     localStorage.removeItem("admin_token");
     localStorage.removeItem("admin_username");
     navigate("/admin/login");
