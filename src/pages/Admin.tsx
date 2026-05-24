@@ -8,6 +8,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import AttendanceChart from "@/components/AttendanceChart";
+import RecordActions from "@/components/RecordActions";
+import AddRecordDialog from "@/components/AddRecordDialog";
 import {
   Table,
   TableBody,
@@ -59,14 +61,14 @@ export default function Admin() {
   }, [navigate, fetchRecords]);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      fetchRecords();
-    }, 10000);
+  const interval = setInterval(() => {
+    fetchRecords();
+  }, 10000); //
 
-    return () => clearInterval(interval);
-  }, [fetchRecords]);
+  return () => clearInterval(interval);
+}, [startDate, endDate, searchName]);
 
-  const handleLogout = () => {
+const handleLogout = () => {
     localStorage.removeItem("admin_token");
     localStorage.removeItem("admin_username");
     navigate("/admin/login");
@@ -475,11 +477,14 @@ export default function Admin() {
         {/* Chart */}
         <AttendanceChart records={records} />
 
-        {/* Export Button */}
-        <div className="flex justify-end my-4">
+       {/* Export & Add Buttons */}
+        <div className="flex justify-between items-center my-4">
+          <AddRecordDialog onSuccess={fetchRecords} />
+          
           <Button
             onClick={handleExport}
-            className="rounded-2xl h-11 px-5 bg-white/80 border border-white/60 text-slate-900 hover:bg-white shadow-md"
+            variant="outline"
+            className="rounded-2xl h-11 px-5"
           >
             <Download className="mr-2 h-4 w-4" />
             Export to CSV
@@ -499,6 +504,9 @@ export default function Admin() {
                 <TableHead className="text-slate-900">Work Hours</TableHead>
                 <TableHead className="text-slate-900 text-right">
                   Status
+                </TableHead>
+                <TableHead className="text-slate-900 text-right">
+                  Actions
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -562,6 +570,9 @@ export default function Admin() {
                     </TableCell>
                     <TableCell className="text-right">
                       {getStatusBadge(record)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <RecordActions record={record} onUpdate={fetchRecords} />
                     </TableCell>
                   </TableRow>
                 ))
