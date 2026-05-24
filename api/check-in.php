@@ -27,7 +27,7 @@ $designation = htmlspecialchars(strip_tags($data->designation));
 $latitude = floatval($data->latitude);
 $longitude = floatval($data->longitude);
 $today = date('Y-m-d');
-$checkInTime = date('Y-m-d H:i:s');
+$checkInTime = date('Y-m-d h:i:s');
 
 $database = new Database();
 $db = $database->getConnection();
