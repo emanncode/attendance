@@ -8,8 +8,6 @@ const api = axios.create({
     "Content-Type": "application/json",
   },
 });
-
-// Types
 export interface CheckInData {
   name: string;
   designation: string;
@@ -55,7 +53,6 @@ export interface AdminData {
   token: string;
 }
 
-// Employee Endpoints
 export const checkIn = async (data: CheckInData): Promise<ApiResponse<Record<string, never>>> => {
   const response = await api.post("/check-in.php", data);
   return response.data;
@@ -75,7 +72,6 @@ export const getRecords = async (
   return response.data;
 };
 
-// Admin Endpoints
 export const adminLogin = async (
   credentials: AdminCredentials,
 ): Promise<ApiResponse<AdminData>> => {
@@ -102,6 +98,32 @@ export const exportRecords = (
 ): void => {
   const queryString = new URLSearchParams(params as Record<string, string>).toString();
   window.open(`${API_BASE_URL}/admin/export.php?${queryString}`, "_blank");
+};
+
+export const updateRecord = async (id: string, data: {
+  check_in_time?: string;
+  check_out_time?: string;
+}): Promise<ApiResponse<any>> => {
+  const response = await api.put('/admin/update-record.php', { id, ...data });
+  return response.data;
+};
+
+export const deleteRecord = async (id: string): Promise<ApiResponse<any>> => {
+  const response = await api.delete('/admin/delete-record.php', { data: { id } });
+  return response.data;
+};
+
+export const createRecord = async (data: {
+  employee_name: string;
+  designation: string;
+  date: string;
+  check_in_time: string;
+  check_out_time?: string;
+  check_in_lat?: number;
+  check_in_lng?: number;
+}): Promise<ApiResponse<any>> => {
+  const response = await api.post('/admin/create-record.php', data);
+  return response.data;
 };
 
 export default api;

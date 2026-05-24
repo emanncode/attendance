@@ -23,7 +23,12 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
 
   const chartData = useMemo(() => {
     const now = new Date();
-    const data: { date: string; present: number; late: number; early: number }[] = [];
+    const data: {
+      date: string;
+      present: number;
+      late: number;
+      early: number;
+    }[] = [];
 
     if (timeRange === "day") {
       // Last 24 hours by hour
@@ -31,18 +36,25 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
         const hour = new Date(now);
         hour.setHours(now.getHours() - i, 0, 0, 0);
         const hourStr = hour.getHours().toString().padStart(2, "0") + ":00";
-        
+
         const hourRecords = records.filter((r) => {
           const checkIn = new Date(r.check_in_time);
-          return checkIn.getHours() === hour.getHours() &&
-                 checkIn.toDateString() === now.toDateString();
+          return (
+            checkIn.getHours() === hour.getHours() &&
+            checkIn.toDateString() === now.toDateString()
+          );
         });
 
         data.push({
           date: hourStr,
           present: hourRecords.length,
-          late: hourRecords.filter(r => new Date(r.check_in_time).getHours() > 8).length,
-          early: hourRecords.filter(r => r.check_out_time && new Date(r.check_out_time).getHours() < 17).length,
+          late: hourRecords.filter(
+            (r) => new Date(r.check_in_time).getHours() > 8,
+          ).length,
+          early: hourRecords.filter(
+            (r) =>
+              r.check_out_time && new Date(r.check_out_time).getHours() < 17,
+          ).length,
         });
       }
     } else if (timeRange === "week") {
@@ -51,16 +63,21 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
         const day = new Date(now);
         day.setDate(now.getDate() - i);
         const dateStr = day.toLocaleDateString("en-US", { weekday: "short" });
-        
+
         const dayRecords = records.filter(
-          (r) => r.date === day.toISOString().split("T")[0]
+          (r) => r.date === day.toISOString().split("T")[0],
         );
 
         data.push({
           date: dateStr,
           present: dayRecords.length,
-          late: dayRecords.filter(r => new Date(r.check_in_time).getHours() > 8).length,
-          early: dayRecords.filter(r => r.check_out_time && new Date(r.check_out_time).getHours() < 17).length,
+          late: dayRecords.filter(
+            (r) => new Date(r.check_in_time).getHours() > 8,
+          ).length,
+          early: dayRecords.filter(
+            (r) =>
+              r.check_out_time && new Date(r.check_out_time).getHours() < 17,
+          ).length,
         });
       }
     } else if (timeRange === "month") {
@@ -69,8 +86,8 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
         const weekStart = new Date(now);
         weekStart.setDate(now.getDate() - (i * 7 + 6));
         const weekEnd = new Date(now);
-        weekEnd.setDate(now.getDate() - (i * 7));
-        
+        weekEnd.setDate(now.getDate() - i * 7);
+
         const weekRecords = records.filter((r) => {
           const recordDate = new Date(r.date);
           return recordDate >= weekStart && recordDate <= weekEnd;
@@ -79,8 +96,13 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
         data.push({
           date: `Week ${4 - i}`,
           present: weekRecords.length,
-          late: weekRecords.filter(r => new Date(r.check_in_time).getHours() > 8).length,
-          early: weekRecords.filter(r => r.check_out_time && new Date(r.check_out_time).getHours() < 17).length,
+          late: weekRecords.filter(
+            (r) => new Date(r.check_in_time).getHours() > 8,
+          ).length,
+          early: weekRecords.filter(
+            (r) =>
+              r.check_out_time && new Date(r.check_out_time).getHours() < 17,
+          ).length,
         });
       }
     } else if (timeRange === "year") {
@@ -89,7 +111,7 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
         const month = new Date(now);
         month.setMonth(now.getMonth() - i);
         const monthStr = month.toLocaleDateString("en-US", { month: "short" });
-        
+
         const monthRecords = records.filter((r) => {
           const recordDate = new Date(r.date);
           return (
@@ -101,8 +123,13 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
         data.push({
           date: monthStr,
           present: monthRecords.length,
-          late: monthRecords.filter(r => new Date(r.check_in_time).getHours() > 8).length,
-          early: monthRecords.filter(r => r.check_out_time && new Date(r.check_out_time).getHours() < 17).length,
+          late: monthRecords.filter(
+            (r) => new Date(r.check_in_time).getHours() > 8,
+          ).length,
+          early: monthRecords.filter(
+            (r) =>
+              r.check_out_time && new Date(r.check_out_time).getHours() < 17,
+          ).length,
         });
       }
     }
@@ -111,13 +138,25 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
   }, [records, timeRange]);
 
   return (
-    <div className="bg-white/80 backdrop-blur-2xl rounded-[28px] border border-white/60 shadow-[0_10px_30px_rgba(15,23,42,0.05)] p-7">
+    <div className="relative overflow-hidden bg-white/75 backdrop-blur-2xl rounded-4xl border border-white/60 shadow-[0_20px_60px_rgba(15,23,42,0.08)] p-8">
+      <div
+        className="absolute -top-30 -right-25 w-70 h-70 rounded-full blur-3xl pointer-events-none"
+        style={{
+          background: "rgba(255,107,0,0.08)",
+        }}
+      />
+      <div
+        className="absolute -bottom-30 -left-25 w-70 h-70 rounded-full blur-3xl pointer-events-none"
+        style={{
+          background: "rgba(255,107,0,0.08)",
+        }}
+      />
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h3 className="text-xl font-bold text-slate-900 mb-1">
+          <h3 className="text-2xl font-bold tracking-tight text-slate-900 mb-2">
             Attendance Overview
           </h3>
-          <p className="text-sm text-text-muted">
+          <p className="text-sm leading-relaxed text-slate-500">
             Track attendance patterns over time
           </p>
         </div>
@@ -128,7 +167,11 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
               variant={timeRange === range ? "default" : "outline"}
               size="sm"
               onClick={() => setTimeRange(range)}
-              className="capitalize"
+              className={`capitalize rounded-xl px-4 transition-all duration-300  ${
+                timeRange === range
+                  ? "shadow-lg scale-[1.02]"
+                  : "hover:bg-white hover:shadow-sm"
+              }`}
             >
               {range}
             </Button>
@@ -136,52 +179,118 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
         </div>
       </div>
 
-      <ResponsiveContainer width="100%" height={300}>
+      <ResponsiveContainer width="100%" height={320}>
         <BarChart data={chartData}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-          <XAxis 
-            dataKey="date" 
-            stroke="#64748b" 
+          <defs>
+            <linearGradient id="presentGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#10b981" stopOpacity={1} />
+              <stop offset="100%" stopColor="#059669" stopOpacity={0.9} />
+            </linearGradient>
+
+            <linearGradient id="lateGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#f59e0b" stopOpacity={1} />
+              <stop offset="100%" stopColor="#d97706" stopOpacity={0.9} />
+            </linearGradient>
+
+            <linearGradient id="earlyGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#a855f7" stopOpacity={1} />
+              <stop offset="100%" stopColor="#7e22ce" stopOpacity={0.9} />
+            </linearGradient>
+          </defs>
+
+          <CartesianGrid
+            strokeDasharray="4 6"
+            stroke="rgba(148,163,184,0.18)"
+          />
+
+          <XAxis
+            dataKey="date"
+            stroke="#64748b"
             fontSize={12}
             tickLine={false}
           />
-          <YAxis 
-            stroke="#64748b" 
-            fontSize={12}
-            tickLine={false}
-          />
-          <Tooltip 
+
+          <YAxis stroke="#64748b" fontSize={12} tickLine={false} />
+
+          <Tooltip
+            cursor={{
+              fill: "rgba(255,107,0,0.04)",
+              radius: 12,
+            }}
             contentStyle={{
               backgroundColor: "rgba(255, 255, 255, 0.95)",
               border: "1px solid #e2e8f0",
-              borderRadius: "12px",
+              borderRadius: "18px",
               padding: "12px",
             }}
           />
-          <Legend 
-            wrapperStyle={{ paddingTop: "20px" }}
-            iconType="circle"
+
+          <Legend
+            wrapperStyle={{
+              paddingTop: "30px",
+              fontSize: "13px",
+            }}
+            iconType="plainline"
           />
-          <Bar 
-            dataKey="present" 
-            fill="#10b981" 
-            name="Present" 
+
+          <Bar
+            animationDuration={1200}
+            dataKey="present"
+            fill="url(#presentGradient)"
+            name="Present"
             radius={[8, 8, 0, 0]}
           />
-          <Bar 
-            dataKey="late" 
-            fill="#f59e0b" 
-            name="Late" 
+
+          <Bar
+            animationDuration={1200}
+            dataKey="late"
+            fill="url(#lateGradient)"
+            name="Late"
             radius={[8, 8, 0, 0]}
           />
-          <Bar 
-            dataKey="early" 
-            fill="#a855f7" 
-            name="Early Departure" 
+
+          <Bar
+            animationDuration={1200}
+            dataKey="early"
+            fill="url(#earlyGradient)"
+            name="Early Departure"
             radius={[8, 8, 0, 0]}
           />
         </BarChart>
       </ResponsiveContainer>
+
+      {/* Analytics Summary Strip */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
+        <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-4">
+          <div className="text-xs font-medium text-emerald-700 mb-1">
+            Present
+          </div>
+
+          <div className="text-2xl font-bold text-emerald-900">
+            {chartData.reduce((a, b) => a + b.present, 0)}
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-amber-50 border border-amber-100 p-4">
+          <div className="text-xs font-medium text-amber-700 mb-1">
+            Late Arrivals
+          </div>
+
+          <div className="text-2xl font-bold text-amber-900">
+            {chartData.reduce((a, b) => a + b.late, 0)}
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-violet-50 border border-violet-100 p-4">
+          <div className="text-xs font-medium text-violet-700 mb-1">
+            Early Departure
+          </div>
+
+          <div className="text-2xl font-bold text-violet-900">
+            {chartData.reduce((a, b) => a + b.early, 0)}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
