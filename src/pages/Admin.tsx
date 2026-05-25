@@ -60,6 +60,36 @@ export default function Admin() {
     }
   }, [navigate, fetchRecords]);
 
+  // Track last activity for auto-logout
+  useEffect(() => {
+    let lastActivity = Date.now();
+    const TIMEOUT = 30 * 60 * 1000; // 30 minutes
+
+    const resetTimer = () => {
+      lastActivity = Date.now();
+    };
+
+    const checkInactivity = setInterval(() => {
+      if (Date.now() - lastActivity > TIMEOUT) {
+        localStorage.removeItem("admin_token");
+        localStorage.removeItem("admin_username");
+        navigate("/admin/login");
+      }
+    }, 60000); // Check every minute
+
+    // Reset on user activity
+    window.addEventListener("mousemove", resetTimer);
+    window.addEventListener("keypress", resetTimer);
+    window.addEventListener("click", resetTimer);
+
+    return () => {
+      clearInterval(checkInactivity);
+      window.removeEventListener("mousemove", resetTimer);
+      window.removeEventListener("keypress", resetTimer);
+      window.removeEventListener("click", resetTimer);
+    };
+  }, [navigate]);
+
   useEffect(() => {
     const interval = setInterval(() => {
       fetchRecords();
@@ -177,6 +207,32 @@ export default function Admin() {
     );
   };
 
+  const setQuickFilter = (filter: "today" | "week" | "month" | "year") => {
+    const today = new Date();
+    const endDate = today.toISOString().split("T")[0];
+    let startDate = "";
+
+    if (filter === "today") {
+      startDate = endDate;
+    } else if (filter === "week") {
+      const weekAgo = new Date(today);
+      weekAgo.setDate(today.getDate() - 7);
+      startDate = weekAgo.toISOString().split("T")[0];
+    } else if (filter === "month") {
+      const monthAgo = new Date(today);
+      monthAgo.setMonth(today.getMonth() - 1);
+      startDate = monthAgo.toISOString().split("T")[0];
+    } else if (filter === "year") {
+      const yearAgo = new Date(today);
+      yearAgo.setFullYear(today.getFullYear() - 1);
+      startDate = yearAgo.toISOString().split("T")[0];
+    }
+
+    setStartDate(startDate);
+    setEndDate(endDate);
+    fetchRecords();
+  };
+
   return (
     <div
       className="min-h-screen relative overflow-hidden"
@@ -270,9 +326,43 @@ export default function Admin() {
         </div>
         {/* Filters */}
         <div className="bg-white/75 backdrop-blur-2xl rounded-[28px] border border-white/60 shadow-[0_10px_40px_rgba(15,23,42,0.06)] p-7 mb-7">
-          <h2 className="text-xl font-bold tracking-tight text-slate-900 mb-5">
-            Filters
-          </h2>
+          <div className="flex items-center justify-between mb-5">
+            <h2 className="text-xl font-bold tracking-tight text-slate-900">
+              Filters
+            </h2>
+
+            {/* Quick Filter Buttons */}
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setQuickFilter("today")}
+              >
+                Today
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setQuickFilter("week")}
+              >
+                This Week
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setQuickFilter("month")}
+              >
+                This Month
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setQuickFilter("year")}
+              >
+                This Year
+              </Button>
+            </div>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="space-y-2">
               <label className="text-sm font-medium text-text">
@@ -477,10 +567,10 @@ export default function Admin() {
         {/* Chart */}
         <AttendanceChart records={records} />
 
-       {/* Export & Add Buttons */}
+        {/* Export & Add Buttons */}
         <div className="flex justify-between items-center my-4">
           <AddRecordDialog onSuccess={fetchRecords} />
-          
+
           <Button
             onClick={handleExport}
             variant="outline"

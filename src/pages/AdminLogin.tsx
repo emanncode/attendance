@@ -14,13 +14,12 @@ export default function AdminLogin() {
 
   const navigate = useNavigate();
 
-  // Check if already logged in
   useEffect(() => {
-    const token = localStorage.getItem("admin_token");
-    if (token) {
-      navigate("/admin");
-    }
-  }, []);
+  const token = localStorage.getItem("admin_token");
+  if (token) {
+    navigate("/admin");
+  }
+}, [navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
