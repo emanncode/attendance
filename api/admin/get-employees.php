@@ -11,8 +11,20 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 $database = new Database();
 $db = $database->getConnection();
 
-$query = "SELECT DISTINCT employee_name, designation 
-          FROM attendance 
+// Create employees table if not exists
+$createTable = "CREATE TABLE IF NOT EXISTS employees (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    employee_name VARCHAR(255) NOT NULL,
+    designation VARCHAR(255) NOT NULL,
+    email VARCHAR(255),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY unique_employee_designation (employee_name, designation)
+)";
+$db->exec($createTable);
+
+// Get from employees table (master list)
+$query = "SELECT employee_name, designation, email 
+          FROM employees 
           ORDER BY employee_name ASC";
 
 $stmt = $db->prepare($query);
