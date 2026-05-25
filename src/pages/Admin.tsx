@@ -259,32 +259,34 @@ export default function Admin() {
       <header className="sticky top-0 z-50 backdrop-blur-2xl border-b border-white/40 bg-white/70">
         <div className="max-w-7xl mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
-            <div>
-              <div className="flex items-center gap-3 mb-1">
-                <h1 className="text-5xl font-bold tracking-tight text-slate-900">
-                  ROUVOO<span className="text-primary">.</span>
+            <div className="flex items-center gap-3 mb-1">
+              <h1 className="text-5xl font-bold tracking-tight text-slate-900">
+                ROUVOO<span className="text-primary">.</span>
+              </h1>
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                  Attendance Dashboard
                 </h1>
-                {/* Replace with Rouvoo logo */}
-                <div>
-                  <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                    Attendance Dashboard
-                  </h1>
-
-                  <p className="text-sm text-slate-500">
-                    Welcome back, {adminUsername}
-                  </p>
-                </div>
+                <p className="text-sm text-slate-500">
+                  Welcome back, {adminUsername}
+                </p>
               </div>
             </div>
 
-            <Button
-              variant="outline"
-              onClick={handleLogout}
-              className="rounded-2xl h-11 px-5 bg-white/70 backdrop-blur-xl border-white/60 hover:bg-white"
-            >
-              <LogOut className="mr-2 h-4 w-4" />
-              Logout
-            </Button>
+            {/* Add this button next to Logout */}
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                onClick={() => navigate("/admin/employees")}
+                className="rounded-2xl h-11 px-5"
+              >
+                Manage Employees
+              </Button>
+              <Button variant="outline" onClick={handleLogout}>
+                <LogOut className="mr-2 h-4 w-4" />
+                Logout
+              </Button>
+            </div>
           </div>
         </div>
       </header>

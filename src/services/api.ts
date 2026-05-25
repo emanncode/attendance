@@ -142,4 +142,22 @@ export const getEmployees = async (): Promise<
   return response.data;
 };
 
+export const addEmployee = async (data: {
+  employee_name: string;
+  designation: string;
+  email?: string;
+}): Promise<ApiResponse<any>> => {
+  const response = await api.post("/admin/add-employee.php", data);
+  return response.data;
+};
+
+export const deleteEmployee = async (
+  employee_name: string,
+): Promise<ApiResponse<any>> => {
+  const response = await api.delete("/admin/delete-employee.php", {
+    data: { employee_name },
+  });
+  return response.data;
+};
+
 export default api;
