@@ -54,24 +54,11 @@ export default function Home() {
       }}
     >
       <div
-        style={{
-          width: "100%",
-          height: "100vh",
-          display: "flex",
-          position: "relative",
-          overflow: "hidden",
-        }}
+        className="flex flex-col lg:flex-row w-full min-h-screen lg:h-screen relative overflow-y-auto lg:overflow-hidden"
       >
+        {/* Desktop Sidebar */}
         <div
-          style={{
-            width: "42%",
-            flexShrink: 0,
-            position: "relative",
-            display: "flex",
-            flexDirection: "column",
-            padding: "36px 40px",
-            overflow: "hidden",
-          }}
+          className="hidden lg:flex w-[42%] shrink-0 relative flex-col p-10 overflow-hidden h-full"
         >
           {SLIDES.map((s, i) => (
             <div
@@ -179,14 +166,7 @@ export default function Home() {
                 {greetText}
               </div>
               <div
-                style={{
-                  fontSize: 42,
-                  fontWeight: 300,
-                  color: "#fff",
-                  letterSpacing: "-0.02em",
-                  lineHeight: 1,
-                  marginBottom: 6,
-                }}
+                className="text-5xl font-light text-white tracking-tight leading-none mb-2"
               >
                 {FormatTime(now)}
               </div>
@@ -203,15 +183,7 @@ export default function Home() {
               </div>
               <div style={{ marginTop: 28 }}>
                 <p
-                  style={{
-                    fontFamily: "'Playfair Display', Georgia, serif",
-                    fontStyle: "italic",
-                    fontSize: 22,
-                    lineHeight: 1.4,
-                    color: "rgba(255,255,255,0.85)",
-                    fontWeight: 400,
-                    whiteSpace: "pre-line",
-                  }}
+                  className="font-serif italic text-2xl leading-relaxed text-white/85 font-normal whitespace-pre-line"
                 >
                   {tagline}
                 </p>
@@ -238,69 +210,33 @@ export default function Home() {
             </div>
           </div>
         </div>
+
+        {/* Main Content Area (Form) */}
         <div
-          style={{
-            flex: 1,
-            background:
-              "radial-gradient(circle at top right, rgba(255,107,0,0.06), transparent 25%), #f8fafc",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "center",
-            padding: "48px 52px",
-            position: "relative",
-            overflowY: "auto",
-          }}
+          className="flex-1 w-full flex flex-col items-center justify-center p-4 py-8 sm:p-6 lg:p-12 relative overflow-y-auto"
         >
+          {/* Mobile Header (Visible only on mobile/tablet) */}
+          <div className="lg:hidden mb-8 text-center w-full max-w-2xl">
+            <h1 className="text-[28px] sm:text-[32px] font-bold tracking-wide text-[#0f172a]">
+              ROUVOO<span className="text-orange-500">.</span>
+            </h1>
+            <p className="mt-2 text-sm uppercase tracking-[0.2em] text-slate-500 italic">
+              {greetText}
+            </p>
+            <div className="mt-4 text-5xl sm:text-6xl font-light text-[#0f172a] leading-none">
+              {FormatTime(now)}
+            </div>
+            <p className="mt-3 text-sm sm:text-base text-slate-500">
+              {formatDate(now)}
+            </p>
+          </div>
+
           <div
-            style={{
-              width: "100%",
-              maxWidth: "620px",
-              margin: "0 auto",
-              background: "rgba(255,255,255,0.72)",
-              backdropFilter: "blur(20px)",
-              WebkitBackdropFilter: "blur(20px)",
-              border: "1px solid rgba(255,255,255,0.6)",
-              borderRadius: "28px",
-              padding: "36px",
-              boxShadow:
-                "0 20px 60px rgba(15,23,42,0.08), 0 8px 24px rgba(15,23,42,0.04)",
-            }}
+            className="w-full max-w-[620px] bg-white lg:bg-white/72 lg:backdrop-blur-xl border border-slate-200 lg:border-white/60 rounded-3xl lg:rounded-[28px] p-5 sm:p-7 lg:p-9 shadow-xl lg:shadow-2xl relative z-10"
           >
-            {/* Header */}
-            {/* <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "8px 14px",
-                borderRadius: 999,
-                background: "rgba(16,185,129,0.08)",
-                color: "#059669",
-                fontSize: 13,
-                fontWeight: 600,
-                marginBottom: 22,
-              }}
-            >
-              <div
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: "50%",
-                  background: "#10b981",
-                }}
-              />
-              Attendance Portal
-            </div> */}
             <div style={{ marginBottom: 28 }}>
               <div
-                style={{
-                  fontSize: 38,
-                  fontWeight: 700,
-                  lineHeight: 1.1,
-                  color: "#0f172a",
-                  letterSpacing: "-0.02em",
-                  marginBottom: 5,
-                }}
+                className="text-3xl lg:text-[38px] font-bold leading-[1.1] text-[#0f172a] tracking-tight mb-1"
               >
                 {headerContent.title}
               </div>
@@ -308,15 +244,9 @@ export default function Home() {
                 {headerContent.sub}
               </div>
             </div>
+
             <div
-              style={{
-                display: "flex",
-                background: "rgba(226,232,240,0.45)",
-                borderRadius: 10,
-                padding: 4,
-                marginBottom: 28,
-                gap: 4,
-              }}
+              className="flex bg-slate-100 rounded-xl p-1 mb-7 gap-1"
             >
               {(["check-in", "check-out"] as Tab[]).map((t) => {
                 const isActive = activeTab === t;
@@ -325,31 +255,21 @@ export default function Home() {
                   <button
                     key={t}
                     onClick={() => setActiveTab(t)}
+                    className={`
+                      flex-1 rounded-lg py-3 text-sm sm:text-[15px]
+                      font-medium transition-all duration-300
+                      ${
+                        isActive
+                          ? "bg-white shadow"
+                          : "text-slate-500 hover:text-slate-700"
+                      }
+                    `}
                     style={{
-                      flex: 1,
-                      padding: "8px 0",
-                      border: "none",
-                      borderRadius: 7,
-                      fontFamily: "var(--font-body)",
-                      fontSize: 15,
-                      lineHeight: 1.6,
-                      fontWeight: 500,
-                      cursor: "pointer",
-                      transition: "all 0.25s",
-                      transform: isActive
-                        ? "translateY(-1px)"
-                        : "translateY(0)",
-                      background: isActive
-                        ? "linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)"
-                        : "transparent",
                       color: isActive
                         ? isIn
                           ? "var(--color-success)"
                           : "var(--color-danger)"
-                        : "#64748b",
-                      boxShadow: isActive
-                        ? "0 10px 25px rgba(15,23,42,0.08)"
-                        : "none",
+                        : undefined,
                     }}
                   >
                     {isIn ? "✓  Check In" : "→  Check Out"}
@@ -357,32 +277,14 @@ export default function Home() {
                 );
               })}
             </div>
+
             <div
-              style={{
-                position: "absolute",
-                width: 420,
-                height: 420,
-                borderRadius: "50%",
-                background: "rgba(255,107,0,0.08)",
-                filter: "blur(120px)",
-                top: -120,
-                right: -100,
-                pointerEvents: "none",
-              }}
+              className="hidden lg:block absolute w-105 h-105 rounded-full bg-orange-500/8 blur-[120px] -top-30 -right-25 pointer-events-none"
             />
             <div
-              style={{
-                position: "absolute",
-                width: 420,
-                height: 420,
-                borderRadius: "50%",
-                background: "rgba(255,107,0,0.08)",
-                filter: "blur(120px)",
-                bottom: -120,
-                left: -100,
-                pointerEvents: "none",
-              }}
+              className="hidden lg:block absolute w-105 h-105 rounded-full bg-orange-500/8 blur-[120px] -bottom-30 -left-25 pointer-events-none"
             />
+
             {activeTab === "check-in" ? <CheckInForm /> : <CheckOutForm />}
           </div>
         </div>

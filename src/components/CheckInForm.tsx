@@ -173,7 +173,7 @@ export default function CheckInForm() {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleCheckIn} className="space-y-6">
-          <div className="space-y-2">
+          <div className="space-y-2 relative">
             <label htmlFor="name" className="text-sm font-medium text-text">
               Full Name *
             </label>

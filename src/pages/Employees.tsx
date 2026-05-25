@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { getEmployees, addEmployee, deleteEmployee } from "@/services/api";
+import { getEmployees, addEmployee, deleteEmployee, importEmployees } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -20,7 +20,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Plus, Trash2, ArrowLeft } from "lucide-react";
+import { Plus, Trash2, ArrowLeft, Upload } from "lucide-react";
 
 export default function Employees() {
   const navigate = useNavigate();
@@ -28,6 +28,7 @@ export default function Employees() {
     Array<{ employee_name: string; designation: string }>
   >([]);
   const [loading, setLoading] = useState(true);
+  const [importing, setImporting] = useState(false);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState("");
@@ -91,6 +92,39 @@ export default function Employees() {
     }
   };
 
+  const handleCSVImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const text = event.target?.result as string;
+      const rows = text.split("\n").slice(1); // Skip header
+
+      const employees = rows
+        .filter((row) => row.trim())
+        .map((row) => {
+          const [name, designation, email] = row
+            .split(",")
+            .map((s) => s.trim());
+          return { employee_name: name, designation, email };
+        });
+
+      setImporting(true);
+      try {
+        const response = await importEmployees(employees);
+        alert(response.message);
+        fetchEmployees();
+      } catch (error) {
+        alert("CSV import failed");
+      } finally {
+        setImporting(false);
+        e.target.value = ""; // Reset input
+      }
+    };
+    reader.readAsText(file);
+  };
+
   return (
     <div
       className="min-h-screen relative overflow-hidden"
@@ -139,79 +173,101 @@ export default function Employees() {
               Manage employee records and designations
             </p>
           </div>
-
-          {/* Add Employee Dialog */}
-          <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
-            <DialogTrigger asChild>
-              <Button className="rounded-2xl h-11 px-5">
-                <Plus className="mr-2 h-4 w-4" />
-                Add Employee
+          <div className="flex gap-2">
+            <label htmlFor="csv-upload">
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-2xl h-11 px-5"
+                disabled={importing}
+                onClick={() => document.getElementById("csv-upload")?.click()}
+              >
+                <Upload className="mr-2 h-4 w-4" />
+                {importing ? "Importing..." : "Import CSV"}
               </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Add New Employee</DialogTitle>
-                <DialogDescription>
-                  Add a new employee to the system
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handleAddEmployee}>
-                <div className="space-y-4 py-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Full Name *</label>
-                    <Input
-                      placeholder="Enter employee name"
-                      value={formData.employee_name}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          employee_name: e.target.value,
-                        })
-                      }
-                      required
-                    />
+            </label>
+            <input
+              id="csv-upload"
+              type="file"
+              accept=".csv"
+              className="hidden"
+              onChange={handleCSVImport}
+            />
+
+            <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="rounded-2xl h-11 px-5">
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Employee
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Add New Employee</DialogTitle>
+                  <DialogDescription>
+                    Add a new employee to the system
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleAddEmployee}>
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Full Name *</label>
+                      <Input
+                        placeholder="Enter employee name"
+                        value={formData.employee_name}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            employee_name: e.target.value,
+                          })
+                        }
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">
+                        Designation *
+                      </label>
+                      <Input
+                        placeholder="e.g., Software Developer"
+                        value={formData.designation}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            designation: e.target.value,
+                          })
+                        }
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">
+                        Email (Optional)
+                      </label>
+                      <Input
+                        type="email"
+                        placeholder="employee@company.com"
+                        value={formData.email}
+                        onChange={(e) =>
+                          setFormData({ ...formData, email: e.target.value })
+                        }
+                      />
+                    </div>
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Designation *</label>
-                    <Input
-                      placeholder="e.g., Software Developer"
-                      value={formData.designation}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          designation: e.target.value,
-                        })
-                      }
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">
-                      Email (Optional)
-                    </label>
-                    <Input
-                      type="email"
-                      placeholder="employee@company.com"
-                      value={formData.email}
-                      onChange={(e) =>
-                        setFormData({ ...formData, email: e.target.value })
-                      }
-                    />
-                  </div>
-                </div>
-                <DialogFooter>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setAddDialogOpen(false)}
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit">Add Employee</Button>
-                </DialogFooter>
-              </form>
-            </DialogContent>
-          </Dialog>
+                  <DialogFooter>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setAddDialogOpen(false)}
+                    >
+                      Cancel
+                    </Button>
+                    <Button type="submit">Add Employee</Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
 
         {/* Employees Table */}
@@ -318,3 +374,4 @@ export default function Employees() {
     </div>
   );
 }
+

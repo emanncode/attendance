@@ -21,6 +21,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Download, LogOut, Search } from "lucide-react";
 import { format } from "date-fns";
+// import { useCallback, useMemo } from "react";
 
 export default function Admin() {
   const navigate = useNavigate();
@@ -55,12 +56,18 @@ export default function Admin() {
     if (!token) {
       navigate("/admin/login");
     } else {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      void fetchRecords();
+      fetchRecords();
     }
-  }, [navigate, fetchRecords]);
+  }, [navigate]);
 
-  // Track last activity for auto-logout
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchRecords();
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [searchName, startDate, endDate]);
+
   useEffect(() => {
     let lastActivity = Date.now();
     const TIMEOUT = 30 * 60 * 1000; // 30 minutes
@@ -365,7 +372,7 @@ export default function Admin() {
               </Button>
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
               <label className="text-sm font-medium text-text">
                 Employee Name
@@ -399,16 +406,6 @@ export default function Admin() {
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
               />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-text invisible">
-                Actions
-              </label>
-              <Button onClick={fetchRecords} className="w-full">
-                <Search className="mr-2 h-4 w-4" />
-                Search
-              </Button>
             </div>
           </div>
         </div>

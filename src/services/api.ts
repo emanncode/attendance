@@ -160,4 +160,13 @@ export const deleteEmployee = async (
   return response.data;
 };
 
+export const importEmployees = async (employees: Array<{
+  employee_name: string;
+  designation: string;
+  email?: string;
+}>): Promise<ApiResponse<any>> => {
+  const response = await api.post('/admin/import-employees.php', { employees });
+  return response.data;
+};
+
 export default api;
