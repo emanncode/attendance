@@ -20,3 +20,4 @@ function App() {
 }
 
 export default App;
+lso if the same csv is uploaded twice, it shouldn't upload a double of the names and designation, 
