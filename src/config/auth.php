@@ -1,19 +1,16 @@
 <?php
+
 require_once __DIR__ . '/database.php';
 
+/**
+ * Verify admin session from cookie
+ */
 function verifyAdminToken() {
-    $headers = getallheaders();
-    $token = null;
-
-    if (isset($headers['Authorization'])) {
-        $token = str_replace('Bearer ', '', $headers['Authorization']);
-    } elseif (isset($_GET['token'])) {
-        $token = $_GET['token'];
-    }
+    $token = $_COOKIE['admin_session'] ?? null;
 
     if (!$token) {
         http_response_code(401);
-        echo json_encode(['success' => false, 'message' => 'Unauthorized: No token provided']);
+        echo json_encode(['success' => false, 'message' => 'Unauthorized: No active session']);
         exit();
     }
 
@@ -30,11 +27,13 @@ function verifyAdminToken() {
     $stmt->execute();
 
     if ($stmt->rowCount() === 0) {
+        // Clear invalid cookie
+        setcookie('admin_session', '', time() - 3600, '/');
+        
         http_response_code(401);
-        echo json_encode(['success' => false, 'message' => 'Unauthorized: Invalid or expired token']);
+        echo json_encode(['success' => false, 'message' => 'Unauthorized: Session expired or invalid']);
         exit();
     }
 
     return true;
 }
-?>
