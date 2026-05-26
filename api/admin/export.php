@@ -1,4 +1,6 @@
 <?php
+require_once '../../config/auth.php';
+verifyAdminToken();
 require_once '../../config/database.php';
 
 $startDate = isset($_GET['start_date']) ? $_GET['start_date'] : null;

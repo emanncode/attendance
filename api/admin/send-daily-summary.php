@@ -1,0 +1,35 @@
+<?php
+require_once '../../config/auth.php';
+verifyAdminToken();
+require_once '../../config/database.php';
+require_once '../../config/email.php';
+
+$database = new Database();
+$db = $database->getConnection();
+
+// Get today's stats
+$today = date('Y-m-d');
+$query = "SELECT COUNT(*) as total,
+          SUM(CASE WHEN HOUR(check_in_time) <= 9 THEN 1 ELSE 0 END) as on_time,
+          SUM(CASE WHEN HOUR(check_in_time) > 9 THEN 1 ELSE 0 END) as late
+          FROM attendance 
+          WHERE date = :date";
+
+$stmt = $db->prepare($query);
+$stmt->bindParam(':date', $today);
+$stmt->execute();
+$stats = $stmt->fetch();
+
+// Get admin email from admin_users table or config
+$adminEmail = 'olajubajeifeoluwa93.com'; // Change to official work email
+
+$emailService = new EmailService();
+$emailService->sendDailySummaryToAdmin(
+    $adminEmail,
+    $today,
+    $stats['total'],
+    $stats['on_time'],
+    $stats['late']
+);
+
+echo json_encode(['success' => true, 'message' => 'Daily summary sent']);

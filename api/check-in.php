@@ -72,6 +72,23 @@ $stmt->bindParam(':longitude', $longitude);
 $stmt->bindParam(':date', $today);
 
 if ($stmt->execute()) {
+  $emailQuery = "SELECT email FROM employees WHERE employee_name = :name LIMIT 1";
+    $emailStmt = $db->prepare($emailQuery);
+    $emailStmt->bindParam(':name', $name);
+    $emailStmt->execute();
+    $employeeData = $emailStmt->fetch();
+    
+    // Send email notification
+    if ($employeeData && $employeeData['email']) {
+        require_once '../config/email.php';
+        $emailService = new EmailService();
+        $emailService->sendCheckInNotification(
+            $name,
+            $designation,
+            date('Y-m-d H:i:s'),
+            $employeeData['email']
+        );
+    }
   http_response_code(201);
   echo json_encode([
     'success' => true,

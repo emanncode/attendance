@@ -1,3 +1,6 @@
+# Dependencies
+vendor/
+
 # Database config
 config/database.php
 
@@ -14,10 +17,10 @@ reset-admin-password.php
 # Logs
 *.log
 
-# OS
-.DS_Store
-Thumbs.db
-
 # IDE
 .vscode/
 .idea/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -43,6 +43,16 @@ $admin = $stmt->fetch();
 
 if (password_verify($password, $admin['password'])) {
   $token = bin2hex(random_bytes(32));
+  // Token expires in 24 hours
+  $expiry = date('Y-m-d H:i:s', strtotime('+24 hours'));
+
+  $updateQuery = "UPDATE admin_users SET token = :token, token_expiry = :expiry WHERE id = :id";
+  $updateStmt = $db->prepare($updateQuery);
+  $updateStmt->execute([
+    ':token' => $token,
+    ':expiry' => $expiry,
+    ':id' => $admin['id']
+  ]);
 
   http_response_code(200);
   echo json_encode([

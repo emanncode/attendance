@@ -1,12 +1,15 @@
 <?php
 require_once '../../config/cors.php';
 require_once '../../config/database.php';
+require_once '../../config/auth.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     echo json_encode(['success' => false, 'message' => 'Method not allowed']);
     exit();
 }
+
+verifyAdminToken();
 
 $data = json_decode(file_get_contents("php://input"));
 
@@ -30,7 +33,7 @@ $createTable = "CREATE TABLE IF NOT EXISTS employees (
     designation VARCHAR(255) NOT NULL,
     email VARCHAR(255),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY unique_employee (employee_name)
+    UNIQUE KEY unique_employee_designation (employee_name, designation)
 )";
 $db->exec($createTable);
 
