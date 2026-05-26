@@ -1,10 +1,11 @@
 <?php
 require_once '../../config/auth.php';
 verifyAdminToken();
-require_once '../../config/database.php';
 
-$startDate = isset($_GET['start_date']) ? $_GET['start_date'] : null;
-$endDate = isset($_GET['end_date']) ? $_GET['end_date'] : null;
+use App\Utils\Validator;
+
+$startDate = isset($_GET['start_date']) ? Validator::sanitizeString($_GET['start_date']) : null;
+$endDate = isset($_GET['end_date']) ? Validator::sanitizeString($_GET['end_date']) : null;
 
 $database = new Database();
 $db = $database->getConnection();

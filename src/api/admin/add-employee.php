@@ -1,7 +1,8 @@
 <?php
-require_once '../../config/cors.php';
-require_once '../../config/database.php';
 require_once '../../config/auth.php';
+verifyAdminToken();
+
+use App\Utils\Validator;
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -9,19 +10,24 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit();
 }
 
-verifyAdminToken();
-
 $data = json_decode(file_get_contents("php://input"));
 
-if (empty($data->employee_name) || empty($data->designation)) {
+$required = Validator::validateRequired($data, ['employee_name', 'designation']);
+if ($required !== true) {
     http_response_code(400);
     echo json_encode(['success' => false, 'message' => 'Name and designation required']);
     exit();
 }
 
-$name = htmlspecialchars(strip_tags($data->employee_name));
-$designation = htmlspecialchars(strip_tags($data->designation));
-$email = isset($data->email) ? htmlspecialchars(strip_tags($data->email)) : null;
+if (isset($data->email) && !empty($data->email) && !Validator::validateEmail($data->email)) {
+    http_response_code(400);
+    echo json_encode(['success' => false, 'message' => 'Invalid email format']);
+    exit();
+}
+
+$name = Validator::sanitizeString($data->employee_name);
+$designation = Validator::sanitizeString($data->designation);
+$email = isset($data->email) ? Validator::sanitizeString($data->email) : null;
 
 $database = new Database();
 $db = $database->getConnection();

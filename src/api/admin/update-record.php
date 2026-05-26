@@ -1,7 +1,8 @@
 <?php
-require_once '../../config/cors.php';
-require_once '../../config/database.php';
 require_once '../../config/auth.php';
+verifyAdminToken();
+
+use App\Utils\Validator;
 
 if ($_SERVER['REQUEST_METHOD'] !== 'PUT') {
     http_response_code(405);
@@ -9,11 +10,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'PUT') {
     exit();
 }
 
-verifyAdminToken();
-
 $data = json_decode(file_get_contents("php://input"));
 
-if (empty($data->id)) {
+$required = Validator::validateRequired($data, ['id']);
+if ($required !== true) {
     http_response_code(400);
     echo json_encode(['success' => false, 'message' => 'Record ID required']);
     exit();

@@ -1,7 +1,8 @@
 <?php
-require_once '../../config/cors.php';
-require_once '../../config/database.php';
 require_once '../../config/auth.php';
+verifyAdminToken();
+
+use App\Utils\Validator;
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
   http_response_code(405);
@@ -9,11 +10,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
   exit();
 }
 
-verifyAdminToken();
-
-$startDate = isset($_GET['start_date']) ? $_GET['start_date'] : null;
-$endDate = isset($_GET['end_date']) ? $_GET['end_date'] : null;
-$employeeName = isset($_GET['employee_name']) ? htmlspecialchars(strip_tags($_GET['employee_name'])) : null;
+$startDate = isset($_GET['start_date']) ? Validator::sanitizeString($_GET['start_date']) : null;
+$endDate = isset($_GET['end_date']) ? Validator::sanitizeString($_GET['end_date']) : null;
+$employeeName = isset($_GET['employee_name']) ? Validator::sanitizeString($_GET['employee_name']) : null;
 
 $database = new Database();
 $db = $database->getConnection();

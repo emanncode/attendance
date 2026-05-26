@@ -1,7 +1,8 @@
 <?php
-require_once '../../config/cors.php';
-require_once '../../config/database.php';
 require_once '../../config/auth.php';
+verifyAdminToken();
+
+use App\Utils\Validator;
 
 if ($_SERVER['REQUEST_METHOD'] !== 'DELETE') {
     http_response_code(405);
@@ -9,17 +10,16 @@ if ($_SERVER['REQUEST_METHOD'] !== 'DELETE') {
     exit();
 }
 
-verifyAdminToken();
-
 $data = json_decode(file_get_contents("php://input"));
 
-if (empty($data->employee_name)) {
+$required = Validator::validateRequired($data, ['employee_name']);
+if ($required !== true) {
     http_response_code(400);
     echo json_encode(['success' => false, 'message' => 'Employee name required']);
     exit();
 }
 
-$name = $data->employee_name;
+$name = Validator::sanitizeString($data->employee_name);
 $database = new Database();
 $db = $database->getConnection();
 

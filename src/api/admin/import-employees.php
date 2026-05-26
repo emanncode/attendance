@@ -1,15 +1,14 @@
 <?php
-require_once '../../config/cors.php';
-require_once '../../config/database.php';
 require_once '../../config/auth.php';
+verifyAdminToken();
+
+use App\Utils\Validator;
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     echo json_encode(['success' => false, 'message' => 'Method not allowed']);
     exit();
 }
-
-verifyAdminToken();
 
 $data = json_decode(file_get_contents("php://input"));
 
@@ -38,15 +37,22 @@ $skipped = 0;
 $errors = [];
 
 foreach ($data->employees as $employee) {
-    if (empty($employee->employee_name) || empty($employee->designation)) {
-        $errors[] = "Skipped row: missing name or designation";
+    $required = Validator::validateRequired($employee, ['employee_name', 'designation']);
+    if ($required !== true) {
+        $errors[] = "Skipped row: missing $required";
         $skipped++;
         continue;
     }
 
-    $name = htmlspecialchars(strip_tags($employee->employee_name));
-    $designation = htmlspecialchars(strip_tags($employee->designation));
-    $email = isset($employee->email) ? htmlspecialchars(strip_tags($employee->email)) : null;
+    $name = Validator::sanitizeString($employee->employee_name);
+    $designation = Validator::sanitizeString($employee->designation);
+    $email = isset($employee->email) ? Validator::sanitizeString($employee->email) : null;
+
+    if ($email && !Validator::validateEmail($email)) {
+        $errors[] = "Skipped row: invalid email format for $name";
+        $skipped++;
+        continue;
+    }
 
     $query = "INSERT INTO employees (employee_name, designation, email) 
               VALUES (:name, :designation, :email)
