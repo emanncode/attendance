@@ -39,8 +39,8 @@ export default function Employees() {
   });
 
   useEffect(() => {
-    const token = localStorage.getItem("admin_token");
-    if (!token) {
+    const adminUser = localStorage.getItem("admin_username");
+    if (!adminUser) {
       navigate("/admin/login");
     } else {
       fetchEmployees();
@@ -56,6 +56,10 @@ export default function Employees() {
       }
     } catch (error) {
       console.error("Failed to fetch employees:", error);
+      if ((error as any).response?.status === 401) {
+        localStorage.removeItem("admin_username");
+        navigate("/admin/login");
+      }
     } finally {
       setLoading(false);
     }
@@ -374,4 +378,3 @@ export default function Employees() {
     </div>
   );
 }
-

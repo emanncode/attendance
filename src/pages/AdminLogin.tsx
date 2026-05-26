@@ -15,11 +15,14 @@ export default function AdminLogin() {
   const navigate = useNavigate();
 
   useEffect(() => {
-  const token = localStorage.getItem("admin_token");
-  if (token) {
-    navigate("/admin");
-  }
-}, [navigate]);
+    // Note: Since we use HttpOnly cookies, we can't check the token directly.
+    // We rely on the admin_username for the initial redirect, but the 
+    // Admin dashboard will perform an actual auth check on mount.
+    const adminUser = localStorage.getItem("admin_username");
+    if (adminUser) {
+      navigate("/admin");
+    }
+  }, [navigate]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,9 +39,7 @@ export default function AdminLogin() {
       const response = await adminLogin({ username, password });
 
       if (response.success && response.data) {
-        localStorage.setItem("admin_token", response.data.token);
         localStorage.setItem("admin_username", response.data.username);
-
         navigate("/admin");
       } else {
         setError(response.message || "Login failed");

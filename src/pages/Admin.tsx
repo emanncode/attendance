@@ -48,10 +48,15 @@ export default function Admin() {
       }
     } catch (error) {
       console.error("Failed to fetch records:", error);
+      // If unauthorized, redirect to login
+      if ((error as any).response?.status === 401) {
+        localStorage.removeItem("admin_username");
+        navigate("/admin/login");
+      }
     } finally {
       setLoading(false);
     }
-  }, [startDate, endDate, searchName]);
+  }, [startDate, endDate, searchName, navigate]);
 
   const fetchEmployeesList = useCallback(async () => {
     try {
@@ -65,8 +70,8 @@ export default function Admin() {
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem("admin_token");
-    if (!token) {
+    const adminUser = localStorage.getItem("admin_username");
+    if (!adminUser) {
       navigate("/admin/login");
     } else {
       fetchRecords();
@@ -92,7 +97,6 @@ export default function Admin() {
 
     const checkInactivity = setInterval(() => {
       if (Date.now() - lastActivity > TIMEOUT) {
-        localStorage.removeItem("admin_token");
         localStorage.removeItem("admin_username");
         navigate("/admin/login");
       }
@@ -120,7 +124,6 @@ export default function Admin() {
   }, [fetchRecords]);
 
   const handleLogout = () => {
-    localStorage.removeItem("admin_token");
     localStorage.removeItem("admin_username");
     navigate("/admin/login");
   };

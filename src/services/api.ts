@@ -4,19 +4,12 @@ const API_BASE_URL = "http://attendance.local";
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
 });
 
-// Add a request interceptor to include the admin token
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("admin_token");
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
 export interface CheckInData {
   name: string;
   designation: string;
@@ -59,7 +52,6 @@ export interface AdminCredentials {
 
 export interface AdminData {
   username: string;
-  token: string;
 }
 
 export const checkIn = async (
@@ -101,16 +93,37 @@ export const getAllRecords = async (
   return response.data;
 };
 
-export const exportRecords = (
+export const exportRecords = async (
   params: {
     start_date?: string;
     end_date?: string;
   } = {},
-): void => {
+): Promise<void> => {
   const queryString = new URLSearchParams(
     params as Record<string, string>,
   ).toString();
-  window.open(`${API_BASE_URL}/admin/export.php?${queryString}`, "_blank");
+  
+  try {
+    const response = await fetch(`${API_BASE_URL}/admin/export.php?${queryString}`, {
+      method: 'GET',
+      credentials: 'include', // Ensure cookies are sent
+    });
+
+    if (!response.ok) throw new Error('Export failed');
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `attendance-export-${new Date().toISOString().split('T')[0]}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+  } catch (error) {
+    console.error('Export failed:', error);
+    alert('Failed to export records. Please try again.');
+  }
 };
 
 export const updateRecord = async (
