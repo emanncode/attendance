@@ -30,6 +30,13 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
       early: number;
     }[] = [];
 
+    // Helper to parse server date (UTC) to local date
+    const parseDate = (dateStr: string | null) => {
+      if (!dateStr) return null;
+      const isoStr = dateStr.includes(" ") ? dateStr.replace(" ", "T") : dateStr;
+      return new Date(isoStr);
+    };
+
     if (timeRange === "day") {
       // Last 24 hours by hour
       for (let i = 23; i >= 0; i--) {
@@ -38,7 +45,8 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
         const hourStr = hour.getHours().toString().padStart(2, "0") + ":00";
 
         const hourRecords = records.filter((r) => {
-          const checkIn = new Date(r.check_in_time);
+          const checkIn = parseDate(r.check_in_time);
+          if (!checkIn) return false;
           return (
             checkIn.getHours() === hour.getHours() &&
             checkIn.toDateString() === now.toDateString()
@@ -49,11 +57,16 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
           date: hourStr,
           present: hourRecords.length,
           late: hourRecords.filter(
-            (r) => new Date(r.check_in_time).getHours() > 8,
+            (r) => {
+                const d = parseDate(r.check_in_time);
+                return d ? d.getHours() > 8 : false;
+            },
           ).length,
           early: hourRecords.filter(
-            (r) =>
-              r.check_out_time && new Date(r.check_out_time).getHours() < 17,
+            (r) => {
+                const d = parseDate(r.check_out_time);
+                return d ? d.getHours() < 17 : false;
+            },
           ).length,
         });
       }
@@ -72,11 +85,16 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
           date: dateStr,
           present: dayRecords.length,
           late: dayRecords.filter(
-            (r) => new Date(r.check_in_time).getHours() > 8,
+            (r) => {
+                const d = parseDate(r.check_in_time);
+                return d ? d.getHours() > 8 : false;
+            },
           ).length,
           early: dayRecords.filter(
-            (r) =>
-              r.check_out_time && new Date(r.check_out_time).getHours() < 17,
+            (r) => {
+                const d = parseDate(r.check_out_time);
+                return d ? d.getHours() < 17 : false;
+            },
           ).length,
         });
       }
@@ -97,11 +115,16 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
           date: `Week ${4 - i}`,
           present: weekRecords.length,
           late: weekRecords.filter(
-            (r) => new Date(r.check_in_time).getHours() > 8,
+            (r) => {
+                const d = parseDate(r.check_in_time);
+                return d ? d.getHours() > 8 : false;
+            },
           ).length,
           early: weekRecords.filter(
-            (r) =>
-              r.check_out_time && new Date(r.check_out_time).getHours() < 17,
+            (r) => {
+                const d = parseDate(r.check_out_time);
+                return d ? d.getHours() < 17 : false;
+            },
           ).length,
         });
       }
@@ -124,11 +147,16 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
           date: monthStr,
           present: monthRecords.length,
           late: monthRecords.filter(
-            (r) => new Date(r.check_in_time).getHours() > 8,
+            (r) => {
+                const d = parseDate(r.check_in_time);
+                return d ? d.getHours() > 8 : false;
+            },
           ).length,
           early: monthRecords.filter(
-            (r) =>
-              r.check_out_time && new Date(r.check_out_time).getHours() < 17,
+            (r) => {
+                const d = parseDate(r.check_out_time);
+                return d ? d.getHours() < 17 : false;
+            },
           ).length,
         });
       }

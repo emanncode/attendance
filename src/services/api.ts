@@ -8,6 +8,15 @@ const api = axios.create({
     "Content-Type": "application/json",
   },
 });
+
+// Add a request interceptor to include the admin token
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("admin_token");
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
 export interface CheckInData {
   name: string;
   designation: string;
@@ -138,7 +147,7 @@ export const createRecord = async (data: {
 export const getEmployees = async (): Promise<
   ApiResponse<Array<{ employee_name: string; designation: string }>>
 > => {
-  const response = await api.get("admin/get-employees.php");
+  const response = await api.get("/get-employees.php");
   return response.data;
 };
 

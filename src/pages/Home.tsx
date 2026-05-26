@@ -232,7 +232,7 @@ export default function Home() {
           </div>
 
           <div
-            className="w-full max-w-[620px] bg-white lg:bg-white/72 lg:backdrop-blur-xl border border-slate-200 lg:border-white/60 rounded-3xl lg:rounded-[28px] p-5 sm:p-7 lg:p-9 shadow-xl lg:shadow-2xl relative z-10"
+            className="w-full max-w-155 bg-white lg:bg-white/72 lg:backdrop-blur-xl border border-slate-200 lg:border-white/60 rounded-3xl lg:rounded-[28px] p-5 sm:p-7 lg:p-9 shadow-xl lg:shadow-2xl relative z-10"
           >
             <div style={{ marginBottom: 28 }}>
               <div

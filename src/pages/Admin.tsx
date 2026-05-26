@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   getAllRecords,
   exportRecords,
+  getEmployees,
   type AttendanceRecord,
 } from "@/services/api";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ import { format } from "date-fns";
 export default function Admin() {
   const navigate = useNavigate();
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
+  const [employees, setEmployees] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchName, setSearchName] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -51,14 +53,26 @@ export default function Admin() {
     }
   }, [startDate, endDate, searchName]);
 
+  const fetchEmployeesList = useCallback(async () => {
+    try {
+      const response = await getEmployees();
+      if (response.success && response.data) {
+        setEmployees(response.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch employees:", error);
+    }
+  }, []);
+
   useEffect(() => {
     const token = localStorage.getItem("admin_token");
     if (!token) {
       navigate("/admin/login");
     } else {
       fetchRecords();
+      fetchEmployeesList();
     }
-  }, [navigate]);
+  }, [navigate, fetchRecords, fetchEmployeesList]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -66,7 +80,7 @@ export default function Admin() {
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [searchName, startDate, endDate]);
+  }, [searchName, startDate, endDate, fetchRecords]);
 
   useEffect(() => {
     let lastActivity = Date.now();
@@ -127,24 +141,30 @@ export default function Admin() {
 
     const onTime = todayRecords.filter((r) => {
       if (!r.check_in_time) return false;
-      const checkInHour = new Date(r.check_in_time).getHours();
+      const isoStr = r.check_in_time.includes(" ") ? r.check_in_time.replace(" ", "T") : r.check_in_time;
+      const checkInHour = new Date(isoStr).getHours();
       return checkInHour <= workStartHour;
     }).length;
 
     const lateArrivals = todayRecords.filter((r) => {
       if (!r.check_in_time) return false;
-      const checkInHour = new Date(r.check_in_time).getHours();
+      const isoStr = r.check_in_time.includes(" ") ? r.check_in_time.replace(" ", "T") : r.check_in_time;
+      const checkInHour = new Date(isoStr).getHours();
       return checkInHour > workStartHour;
     }).length;
 
     const earlyDepartures = todayRecords.filter((r) => {
       if (!r.check_out_time) return false;
-      const checkOutHour = new Date(r.check_out_time).getHours();
+      const isoStr = r.check_out_time.includes(" ") ? r.check_out_time.replace(" ", "T") : r.check_out_time;
+      const checkOutHour = new Date(isoStr).getHours();
       return checkOutHour < workEndHour;
     }).length;
 
     const checkedIn = records.filter((r) => !r.check_out_time).length;
     const completed = records.filter((r) => r.check_out_time).length;
+
+    const uniqueToday = new Set(todayRecords.map(r => r.employee_name)).size;
+    const absent = Math.max(0, employees.length - uniqueToday);
 
     return {
       total: records.length,
@@ -153,7 +173,7 @@ export default function Admin() {
       earlyDepartures,
       checkedIn,
       completed,
-      absent: 0, // Will need employee list to calculate properly
+      absent
     };
   };
 
@@ -162,9 +182,10 @@ export default function Admin() {
   const formatTime = (timeStr: string | null) => {
     if (!timeStr) return "-";
     // Check if it's already a full ISO string or just a time
-    const date = timeStr.includes("T")
-      ? new Date(timeStr)
-      : new Date(`2000-01-01T${timeStr}`);
+    const isoStr = timeStr.includes(" ") ? timeStr.replace(" ", "T") : timeStr;
+    const date = isoStr.includes("T")
+      ? new Date(isoStr)
+      : new Date(`2000-01-01T${isoStr}`);
 
     if (isNaN(date.getTime())) return timeStr;
     return format(date, "hh:mm a");
@@ -177,8 +198,8 @@ export default function Admin() {
     if (!checkIn || !checkOut) return "-";
 
     try {
-      const start = new Date(checkIn);
-      const end = new Date(checkOut);
+      const start = new Date(checkIn.replace(" ", "T"));
+      const end = new Date(checkOut.replace(" ", "T"));
 
       if (isNaN(start.getTime()) || isNaN(end.getTime())) return "-";
 
@@ -411,7 +432,7 @@ export default function Admin() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-7 gap-4 mb-6">
           {/* Total Records */}
           <div className="bg-white/80 backdrop-blur-2xl rounded-[28px] border border-white/60 shadow-[0_10px_30px_rgba(15,23,42,0.05)] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(15,23,42,0.08)]">
             <div className="flex items-center gap-3 mb-3">
@@ -559,6 +580,31 @@ export default function Admin() {
             <div className="text-sm text-text-muted mb-1">Completed</div>
             <div className="text-3xl tracking-tight font-bold text-slate-600">
               {stats.completed}
+            </div>
+          </div>
+
+          {/* Absent */}
+          <div className="bg-white/80 backdrop-blur-2xl rounded-[28px] border border-white/60 shadow-[0_10px_30px_rgba(15,23,42,0.05)] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(15,23,42,0.08)]">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center">
+                <svg
+                  className="w-5 h-5 text-red-600"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </div>
+            </div>
+            <div className="text-sm text-text-muted mb-1">Absent Today</div>
+            <div className="text-3xl tracking-tight font-bold text-red-600">
+              {stats.absent}
             </div>
           </div>
         </div>
