@@ -2,70 +2,121 @@
 
 A PHP-based REST API for managing employee attendance, featuring geolocation tracking, email notifications, and an admin dashboard.
 
-## Prerequisites
+---
 
-- PHP 8.0+
-- MySQL/MariaDB
-- Composer (for PHPMailer)
+## 🛠 Prerequisites & Installation
 
-## Setup
+### 🐧 Linux (Ubuntu/Pop!_OS)
+1. **Install PHP & Extensions**:
+   ```bash
+   sudo apt update
+   sudo apt install php-cli php-mysql php-curl php-mbstring php-xml php-zip composer
+   ```
+2. **Install MySQL**:
+   ```bash
+   sudo apt install mysql-server
+   sudo systemctl start mysql
+   sudo systemctl enable mysql
+   ```
 
-1.  **Clone the repository** (if not already done).
-2.  **Database Configuration**:
-    - Import the `database.sql` file into your MySQL server.
-    - Create a user and grant privileges:
-      ```sql
-      CREATE USER 'attendance_user'@'localhost' IDENTIFIED BY 'your_db_password';
-      GRANT ALL PRIVILEGES ON attendance_db.* TO 'attendance_user'@'localhost';
-      FLUSH PRIVILEGES;
-      ```
-3.  **Environment Variables**:
-    - Copy `.env.example` (if exists) or create a `.env` file in the root:
-      ```env
-      DB_HOST=localhost
-      DB_NAME=attendance_db
-      DB_USER=attendance_user
-      DB_PASS=your_db_password
-      ALLOWED_ORIGIN=http://localhost:5173
-      GMAILER_HOST=smtp.gmail.com
-      GMAILER_PORT=587
-      GMAILER_PASS=your_app_password
-      GMAILER_ACCT=your_email@gmail.com
-      ```
-4.  **Install Dependencies**:
-    ```bash
-    composer install
-    ```
+### 🍎 macOS
+1. **Install Homebrew**: (If not installed) `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"`
+2. **Install PHP, MySQL & Composer**:
+   ```bash
+   brew install php mysql composer
+   ```
+3. **Start MySQL**:
+   ```bash
+   brew services start mysql
+   ```
 
-## Running the Server
+### 🪟 Windows
+1. **Option A: XAMPP (Recommended)**:
+   - Download and install [XAMPP](https://www.apachefriends.org/index.html).
+   - Open XAMPP Control Panel and start **Apache** and **MySQL**.
+2. **Option B: Manual Install**:
+   - Download PHP from [windows.php.net](https://windows.php.net/download/).
+   - Download MySQL Installer from [dev.mysql.com](https://dev.mysql.com/downloads/installer/).
+   - Download Composer from [getcomposer.org](https://getcomposer.org/download/).
+   - Ensure `php` and `mysql` are added to your System Environment Variables (PATH).
 
-For development, you can use the built-in PHP server. A script is provided for convenience:
+---
 
-```bash
-chmod +x serve.sh
-./serve.sh
+## 🚀 First-Time Setup
+
+### 1. Database Configuration
+Log into your MySQL account:
+- **Linux/Mac**: `sudo mysql` (or `mysql -u root -p`)
+- **Windows**: Open the "Shell" in XAMPP or run `mysql -u root -p` in CMD.
+
+Run these commands inside the MySQL prompt:
+```sql
+CREATE DATABASE IF NOT EXISTS attendance_db;
+CREATE USER IF NOT EXISTS 'attendance_user'@'localhost' IDENTIFIED BY 'your_db_password';
+GRANT ALL PRIVILEGES ON attendance_db.* TO 'attendance_user'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;
 ```
 
-This will start the server at `http://localhost:8000`. It uses `public/index.php` as a router to handle requests.
+### 2. Import Database Schema
+From the `attendance-backend/` folder:
+```bash
+mysql -u attendance_user -p attendance_db < database.sql
+```
+*(Password: `your_db_password`)*
 
-## API Structure
+### 3. Environment Variables
+Create a `.env` file in the `attendance-backend/` folder:
+```env
+DB_HOST=127.0.0.1
+DB_NAME=attendance_db
+DB_USER=attendance_user
+DB_PASS=your_db_password
+ALLOWED_ORIGIN=http://localhost:5173
 
-- **Public Endpoints**:
-    - `POST /check-in.php`: Record employee arrival.
-    - `POST /check-out.php`: Record employee departure.
-    - `GET /get-employees.php`: Fetch list of employees for autocomplete.
-    - `GET /get-records.php`: Fetch attendance records for today or a specific employee.
-- **Admin Endpoints** (Requires Session/Token):
-    - `POST /admin/login.php`: Admin authentication.
-    - `GET /admin/get-all-records.php`: Comprehensive record list with filters.
-    - `POST /admin/add-employee.php`: Add a new employee to the system.
-    - `EXPORT /admin/export.php`: Export records to CSV.
+# Email configuration (Gmail example)
+GMAILER_HOST=smtp.gmail.com
+GMAILER_PORT=587
+GMAILER_ACCT=your_email@gmail.com
+GMAILER_PASS=your_app_password
+```
 
-## Key Features
+### 4. Install Dependencies
+```bash
+composer install
+```
 
-- **Geolocation**: Stores latitude/longitude for every check-in/out.
-- **Midnight Support**: Correctly handles shifts that cross the UTC midnight boundary.
-- **Email Notifications**: Sends automated emails to employees upon successful check-in/out.
+---
 
-## License
+## 📅 Daily Starting Procedure
+
+Follow these steps whenever you start a new coding session:
+
+### 1. Start the Database
+- **Linux**: `sudo systemctl start mysql`
+- **Mac**: `brew services start mysql`
+- **Windows**: Start MySQL in the XAMPP Control Panel.
+
+### 2. Start the Backend API
+Navigate to the `attendance-backend` folder and run:
+- **Linux/Mac**: `./serve.sh`
+- **Windows (Git Bash)**: `./serve.sh`
+- **Windows (CMD/PowerShell)**: `php -S localhost:8000 -t public public/index.php`
+
+### 3. Start the Frontend
+In a **new** terminal window, navigate to `attendance-system` and run:
+```bash
+npm run dev
+```
+
+---
+
+## 📝 API Endpoints
+
+- **GET `/get-employees.php`**: Fetch list of employees for autocomplete.
+- **POST `/check-in.php`**: Record employee arrival.
+- **POST `/check-out.php`**: Record employee departure.
+- **GET `/admin/get-all-records.php`**: Admin dashboard records view.
+
+## 🛡️ License
 MIT
