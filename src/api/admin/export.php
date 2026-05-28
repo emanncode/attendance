@@ -1,5 +1,5 @@
 <?php
-require_once '../../config/auth.php';
+require_once __DIR__ . '/../../config/auth.php';
 verifyAdminToken();
 
 use App\Utils\Validator;

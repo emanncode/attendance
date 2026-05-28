@@ -1,8 +1,8 @@
 <?php
-require_once '../../config/auth.php';
+require_once __DIR__ . '/../../config/auth.php';
 verifyAdminToken();
-require_once '../../config/database.php';
-require_once '../../config/email.php';
+require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../config/email.php';
 
 $database = new Database();
 $db = $database->getConnection();

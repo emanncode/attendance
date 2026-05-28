@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../config/cors.php';
+require_once __DIR__ . '/../config/database.php';
 
 use App\Utils\Validator;
 
@@ -27,32 +29,27 @@ if (!Validator::validateLatitude($data->latitude) || !Validator::validateLongitu
 $name = Validator::sanitizeString($data->name);
 $latitude = floatval($data->latitude);
 $longitude = floatval($data->longitude);
-$today = date('Y-m-d');
 $checkOutTime = date('Y-m-d H:i:s');
 
 $database = new Database();
 $db = $database->getConnection();
 
+// Fix: Find the latest incomplete attendance record for this employee, 
+// regardless of whether it was started today or yesterday (handles midnight crossings)
 $checkQuery = "SELECT id, check_in_time, check_out_time FROM attendance 
-               WHERE employee_name = :name AND date = :today";
+               WHERE employee_name = :name AND check_out_time IS NULL 
+               ORDER BY check_in_time DESC LIMIT 1";
 $checkStmt = $db->prepare($checkQuery);
 $checkStmt->bindParam(':name', $name);
-$checkStmt->bindParam(':today', $today);
 $checkStmt->execute();
 
 if ($checkStmt->rowCount() === 0) {
     http_response_code(400);
-    echo json_encode(['success' => false, 'message' => 'No check-in record found for today.']);
+    echo json_encode(['success' => false, 'message' => 'No active check-in record found. Please check in first.']);
     exit();
 }
 
 $record = $checkStmt->fetch();
-
-if (!empty($record['check_out_time'])) {
-    http_response_code(400);
-    echo json_encode(['success' => false, 'message' => 'Already checked out today.']);
-    exit();
-}
 
 $updateQuery = "UPDATE attendance 
                 SET check_out_time = :check_out_time,
@@ -106,3 +103,4 @@ if ($stmt->execute()) {
     http_response_code(500);
     echo json_encode(['success' => false, 'message' => 'Failed to record check-out']);
 }
+?>

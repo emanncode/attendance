@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/../config/cors.php';
+require_once __DIR__ . '/../config/database.php';
 
 use App\Utils\Validator;
 
@@ -34,6 +36,7 @@ $checkInTime = date('Y-m-d H:i:s');
 $database = new Database();
 $db = $database->getConnection();
 
+// Check if already checked in today (UTC)
 $checkQuery = "SELECT id, check_out_time FROM attendance 
                WHERE employee_name = :name AND date = :today";
 $checkStmt = $db->prepare($checkQuery);
@@ -99,3 +102,4 @@ if ($stmt->execute()) {
     http_response_code(500);
     echo json_encode(['success' => false, 'message' => 'Failed to record check-in']);
 }
+?>

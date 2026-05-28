@@ -1,6 +1,6 @@
 <?php
-require_once '../config/cors.php';
-require_once '../config/database.php';
+require_once __DIR__ . '/../config/cors.php';
+require_once __DIR__ . '/../config/database.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     http_response_code(405);
@@ -8,20 +8,40 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     exit();
 }
 
-$database = new Database();
-$db = $database->getConnection();
+try {
+    $database = new Database();
+    $db = $database->getConnection();
 
-// Get from employees table (master list)
-$query = "SELECT employee_name, designation, email 
-          FROM employees 
-          ORDER BY employee_name ASC";
+    // Create employees table if not exists (to avoid errors on first run)
+    $createTable = "CREATE TABLE IF NOT EXISTS employees (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        employee_name VARCHAR(255) NOT NULL,
+        designation VARCHAR(255) NOT NULL,
+        email VARCHAR(255),
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY unique_employee_designation (employee_name, designation)
+    )";
+    $db->exec($createTable);
 
-$stmt = $db->prepare($query);
-$stmt->execute();
-$employees = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    // Get from employees table (master list)
+    $query = "SELECT employee_name, designation, email 
+              FROM employees 
+              ORDER BY employee_name ASC";
 
-echo json_encode([
-    'success' => true,
-    'data' => $employees
-]);
+    $stmt = $db->prepare($query);
+    $stmt->execute();
+    $employees = $stmt->fetchAll();
+
+    echo json_encode([
+        'success' => true,
+        'message' => 'Employees fetched successfully',
+        'data' => $employees
+    ]);
+} catch (Exception $e) {
+    http_response_code(500);
+    echo json_encode([
+        'success' => false,
+        'message' => 'Database error: ' . $e->getMessage()
+    ]);
+}
 ?>
