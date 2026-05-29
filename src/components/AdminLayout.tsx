@@ -1,0 +1,99 @@
+import { useNavigate } from "react-router-dom";
+import { LogOut, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+interface AdminLayoutProps {
+  children: React.ReactNode;
+  currentPage: "dashboard" | "employees";
+}
+
+export default function AdminLayout({
+  children,
+  currentPage,
+}: AdminLayoutProps) {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    localStorage.removeItem("admin_username");
+    navigate("/admin/login");
+  };
+
+  return (
+    <div className="min-h-screen bg-linear-to-br from-slate-50 to-slate-100">
+      {/* Header */}
+      <header className="border-b border-slate-200 bg-white shadow-sm sticky top-0 z-40">
+        <div className="flex items-center justify-between p-4 sm:p-6">
+          {/* Left: Logo & Nav */}
+          <div className="flex items-center gap-8">
+            <h1 className="text-2xl font-bold text-slate-900">
+              ROUVOO<span className="text-orange-500">.</span>
+            </h1>
+
+            {/* Navigation */}
+            <nav className="hidden md:flex gap-2">
+              <button
+                onClick={() => navigate("/admin")}
+                className={`px-4 py-2 rounded-lg font-medium text-sm transition-all ${
+                  currentPage === "dashboard"
+                    ? "bg-slate-100 text-slate-900 border-b-2 border-orange-500"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                }`}
+              >
+                Dashboard
+              </button>
+              <button
+                onClick={() => navigate("/admin/employees")}
+                className={`px-4 py-2 rounded-lg font-medium text-sm flex items-center gap-2 transition-all ${
+                  currentPage === "employees"
+                    ? "bg-slate-100 text-slate-900 border-b-2 border-orange-500"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                }`}
+              >
+                <Users className="w-4 h-4" />
+                Employees
+              </button>
+            </nav>
+          </div>
+
+          {/* Right: Logout Button */}
+          <Button
+            onClick={handleLogout}
+            variant="outline"
+            className="gap-2 border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700"
+          >
+            <LogOut className="w-4 h-4" />
+            <span className="hidden sm:inline">Logout</span>
+          </Button>
+        </div>
+
+        {/* Mobile Navigation */}
+        <div className="md:hidden border-t border-slate-200 flex">
+          <button
+            onClick={() => navigate("/admin")}
+            className={`flex-1 px-4 py-3 font-medium text-sm transition-all text-center ${
+              currentPage === "dashboard"
+                ? "bg-slate-100 text-slate-900 border-b-2 border-orange-500"
+                : "text-slate-600"
+            }`}
+          >
+            Dashboard
+          </button>
+          <button
+            onClick={() => navigate("/admin/employees")}
+            className={`flex-1 px-4 py-3 font-medium text-sm flex items-center justify-center gap-2 transition-all ${
+              currentPage === "employees"
+                ? "bg-slate-100 text-slate-900 border-b-2 border-orange-500"
+                : "text-slate-600"
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            Employees
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="p-4 sm:p-6 lg:p-8">{children}</main>
+    </div>
+  );
+}

@@ -16,6 +16,8 @@
   --color-border: #e2e8f0;
   --color-text: #0A0A0A;
   --color-text-muted: #64748b;
+  --color-text-muted: #475569;
+  --color-text-subtle: #64748b;
 
   /* Fonts */
   --font-body: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;

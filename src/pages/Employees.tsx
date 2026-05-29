@@ -1,8 +1,14 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { getEmployees, addEmployee, deleteEmployee, importEmployees } from "@/services/api";
+import {
+  getEmployees,
+  addEmployee,
+  deleteEmployee,
+  importEmployees,
+} from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import AdminLayout from "@/components/AdminLayout";
 import {
   Table,
   TableBody,
@@ -20,12 +26,12 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Plus, Trash2, ArrowLeft, Upload } from "lucide-react";
+import { Plus, Trash2, Upload } from "lucide-react";
 
 export default function Employees() {
   const navigate = useNavigate();
   const [employees, setEmployees] = useState<
-    Array<{ employee_name: string; designation: string }>
+    Array<{ employee_name: string; designation: string; email?: string }>
   >([]);
   const [loading, setLoading] = useState(true);
   const [importing, setImporting] = useState(false);
@@ -130,169 +136,150 @@ export default function Employees() {
   };
 
   return (
-    <div
-      className="min-h-screen relative overflow-hidden"
-      style={{
-        background:
-          "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 40%, #eef2ff 100%)",
-      }}
-    >
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div
-          className="absolute top-[-10%] right-[-5%] w-125 h-125 rounded-full blur-3xl"
-          style={{ background: "rgba(255,107,0,0.08)" }}
-        />
-        <div
-          className="absolute bottom-[-15%] left-[-10%] w-112.5 h-112.5 rounded-full blur-3xl"
-          style={{ background: "rgba(59,130,246,0.06)" }}
-        />
-      </div>
-
-      <header className="sticky top-0 z-50 backdrop-blur-2xl border-b border-white/40 bg-white/70">
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <Button
-                variant="ghost"
-                onClick={() => navigate("/admin")}
-                className="rounded-xl"
-              >
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Dashboard
-              </Button>
-              <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                Employee Management
-              </h1>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <div className="max-w-400 mx-auto px-6 py-8">
+    <AdminLayout currentPage="employees">
+      <div className="max-w-7xl mx-auto">
         {/* Header with Add Button */}
-        <div className="flex justify-between items-center mb-6">
-          <div>
-            <h2 className="text-3xl font-bold text-slate-900">Employees</h2>
-            <p className="text-slate-600">
-              Manage employee records and designations
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <label htmlFor="csv-upload">
-              <Button
-                type="button"
-                variant="outline"
-                className="rounded-2xl h-11 px-5"
-                disabled={importing}
-                onClick={() => document.getElementById("csv-upload")?.click()}
-              >
-                <Upload className="mr-2 h-4 w-4" />
-                {importing ? "Importing..." : "Import CSV"}
-              </Button>
-            </label>
-            <input
-              id="csv-upload"
-              type="file"
-              accept=".csv"
-              className="hidden"
-              onChange={handleCSVImport}
-            />
+        <div className="mb-10">
+          <h1 className="text-4xl font-bold text-slate-900 mb-2">Employees</h1>
+          <p className="text-slate-600">
+            Manage employee records and designations
+          </p>
+        </div>
 
-            <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
-              <DialogTrigger asChild>
-                <Button className="rounded-2xl h-11 px-5">
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add Employee
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Add New Employee</DialogTitle>
-                  <DialogDescription>
-                    Add a new employee to the system
-                  </DialogDescription>
-                </DialogHeader>
-                <form onSubmit={handleAddEmployee}>
-                  <div className="space-y-4 py-4">
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium">Full Name *</label>
-                      <Input
-                        placeholder="Enter employee name"
-                        value={formData.employee_name}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            employee_name: e.target.value,
-                          })
-                        }
-                        required
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium">
-                        Designation *
-                      </label>
-                      <Input
-                        placeholder="e.g., Software Developer"
-                        value={formData.designation}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            designation: e.target.value,
-                          })
-                        }
-                        required
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium">
-                        Email (Optional)
-                      </label>
-                      <Input
-                        type="email"
-                        placeholder="employee@company.com"
-                        value={formData.email}
-                        onChange={(e) =>
-                          setFormData({ ...formData, email: e.target.value })
-                        }
-                      />
-                    </div>
-                  </div>
-                  <DialogFooter>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setAddDialogOpen(false)}
-                    >
-                      Cancel
-                    </Button>
-                    <Button type="submit">Add Employee</Button>
-                  </DialogFooter>
-                </form>
-              </DialogContent>
-            </Dialog>
-          </div>
+        {/* Action Buttons */}
+        <div className="flex gap-3 mb-8 flex-wrap">
+          <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
+            <DialogTrigger asChild>
+              <Button className="gap-2 bg-orange-500 hover:bg-orange-600 text-white">
+                <Plus className="w-4 h-4" />
+                Add Employee
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Add New Employee</DialogTitle>
+                <DialogDescription>
+                  Enter employee details to add them to the system.
+                </DialogDescription>
+              </DialogHeader>
+
+              <form onSubmit={handleAddEmployee} className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-900">
+                    Employee Name *
+                  </label>
+                  <Input
+                    placeholder="John Doe"
+                    value={formData.employee_name}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        employee_name: e.target.value,
+                      })
+                    }
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-900">
+                    Designation *
+                  </label>
+                  <Input
+                    placeholder="Software Engineer"
+                    value={formData.designation}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        designation: e.target.value,
+                      })
+                    }
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-slate-900">
+                    Email
+                  </label>
+                  <Input
+                    placeholder="john@example.com"
+                    type="email"
+                    value={formData.email}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        email: e.target.value,
+                      })
+                    }
+                  />
+                </div>
+
+                <DialogFooter>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setAddDialogOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" className="bg-orange-500 hover:bg-orange-600">
+                    Add Employee
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+
+          <label htmlFor="csv-upload">
+            <Button
+              type="button"
+              variant="outline"
+              className="gap-2"
+              disabled={importing}
+              onClick={() => document.getElementById("csv-upload")?.click()}
+            >
+              <Upload className="w-4 h-4" />
+              {importing ? "Importing..." : "Import CSV"}
+            </Button>
+          </label>
+          <input
+            id="csv-upload"
+            type="file"
+            accept=".csv"
+            style={{ display: "none" }}
+            onChange={handleCSVImport}
+            disabled={importing}
+          />
         </div>
 
         {/* Employees Table */}
-        <div className="overflow-hidden rounded-[28px] border border-white/60 bg-white/80 backdrop-blur-2xl shadow-[0_10px_40px_rgba(15,23,42,0.06)]">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <Table>
             <TableHeader>
-              <TableRow className="border-white/40">
-                <TableHead className="text-slate-900">Name</TableHead>
-                <TableHead className="text-slate-900">Designation</TableHead>
-                <TableHead className="text-slate-900 text-right">
+              <TableRow className="border-slate-200 bg-slate-50">
+                <TableHead className="text-slate-900 font-semibold">
+                  Name
+                </TableHead>
+                <TableHead className="text-slate-900 font-semibold">
+                  Designation
+                </TableHead>
+                <TableHead className="text-slate-900 font-semibold">
+                  Email
+                </TableHead>
+                <TableHead className="text-right text-slate-900 font-semibold">
                   Actions
                 </TableHead>
               </TableRow>
             </TableHeader>
+
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={3} className="text-center py-20">
+                  <TableCell colSpan={4} className="text-center py-12">
                     <div className="flex flex-col items-center justify-center space-y-3">
-                      <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-                      <p className="text-slate-500 font-medium">
+                      <div className="w-8 h-8 border-4 border-orange-500 border-t-transparent rounded-full animate-spin" />
+                      <p className="text-slate-600 font-medium">
                         Loading employees...
                       </p>
                     </div>
@@ -300,67 +287,75 @@ export default function Employees() {
                 </TableRow>
               ) : employees.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={3} className="text-center py-20">
-                    <p className="text-slate-900 font-semibold text-lg">
-                      No employees found
-                    </p>
-                    <p className="text-slate-500">
-                      Add your first employee to get started
-                    </p>
+                  <TableCell colSpan={4} className="text-center py-12">
+                    <p className="text-slate-600">No employees found</p>
                   </TableCell>
                 </TableRow>
               ) : (
-                employees.map((employee) => (
+                employees.map((emp) => (
                   <TableRow
-                    key={employee.employee_name}
-                    className="group hover:bg-slate-50/50 transition-colors border-white/40"
+                    key={emp.employee_name}
+                    className="border-slate-200 hover:bg-slate-50 transition-colors"
                   >
-                    <TableCell className="font-semibold text-slate-900">
-                      {employee.employee_name}
+                    <TableCell className="text-slate-900 font-medium">
+                      {emp.employee_name}
                     </TableCell>
                     <TableCell className="text-slate-600">
-                      {employee.designation}
+                      {emp.designation}
+                    </TableCell>
+                    <TableCell className="text-slate-600">
+                      {emp.email || "-"}
                     </TableCell>
                     <TableCell className="text-right">
                       <Dialog
                         open={
                           deleteDialogOpen &&
-                          selectedEmployee === employee.employee_name
+                          selectedEmployee === emp.employee_name
                         }
-                        onOpenChange={setDeleteDialogOpen}
+                        onOpenChange={(open) => {
+                          if (!open) {
+                            setDeleteDialogOpen(false);
+                            setSelectedEmployee("");
+                          }
+                        }}
                       >
                         <DialogTrigger asChild>
                           <Button
-                            variant="ghost"
                             size="sm"
-                            className="text-danger hover:text-danger"
-                            onClick={() =>
-                              setSelectedEmployee(employee.employee_name)
-                            }
+                            variant="ghost"
+                            className="text-red-600 hover:bg-red-50"
+                            onClick={() => {
+                              setSelectedEmployee(emp.employee_name);
+                              setDeleteDialogOpen(true);
+                            }}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="w-4 h-4" />
                           </Button>
                         </DialogTrigger>
                         <DialogContent>
                           <DialogHeader>
                             <DialogTitle>Delete Employee</DialogTitle>
                             <DialogDescription>
-                              Are you sure you want to delete{" "}
-                              {employee.employee_name}? This action cannot be
-                              undone.
+                              Are you sure you want to delete {emp.employee_name}?
+                              This action cannot be undone.
                             </DialogDescription>
                           </DialogHeader>
+
                           <DialogFooter>
                             <Button
+                              type="button"
                               variant="outline"
-                              onClick={() => setDeleteDialogOpen(false)}
+                              onClick={() => {
+                                setDeleteDialogOpen(false);
+                                setSelectedEmployee("");
+                              }}
                             >
                               Cancel
                             </Button>
                             <Button
+                              type="button"
                               variant="destructive"
                               onClick={handleDeleteEmployee}
-                              className="bg-danger hover:bg-danger-dark"
                             >
                               Delete
                             </Button>
@@ -375,6 +370,7 @@ export default function Employees() {
           </Table>
         </div>
       </div>
-    </div>
+    </AdminLayout>
   );
+        {/* Header with Add Button */}
 }

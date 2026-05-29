@@ -8,6 +8,7 @@ import {
 } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import AdminLayout from "@/components/AdminLayout";
 import AttendanceChart from "@/components/AttendanceChart";
 import RecordActions from "@/components/RecordActions";
 import AddRecordDialog from "@/components/AddRecordDialog";
@@ -20,9 +21,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Download, LogOut, Search } from "lucide-react";
+import { Download, Search } from "lucide-react";
 import { format } from "date-fns";
-// import { useCallback, useMemo } from "react";
 
 export default function Admin() {
   const navigate = useNavigate();
@@ -32,7 +32,6 @@ export default function Admin() {
   const [searchName, setSearchName] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const adminUsername = localStorage.getItem("admin_username");
 
   const fetchRecords = useCallback(async () => {
     setLoading(true);
@@ -123,11 +122,6 @@ export default function Admin() {
     return () => clearInterval(interval);
   }, [fetchRecords]);
 
-  const handleLogout = () => {
-    localStorage.removeItem("admin_username");
-    navigate("/admin/login");
-  };
-
   const handleExport = () => {
     const params: Record<string, string> = {};
     if (startDate) params.start_date = startDate;
@@ -144,21 +138,27 @@ export default function Admin() {
 
     const onTime = todayRecords.filter((r) => {
       if (!r.check_in_time) return false;
-      const isoStr = r.check_in_time.includes(" ") ? r.check_in_time.replace(" ", "T") : r.check_in_time;
+      const isoStr = r.check_in_time.includes(" ")
+        ? r.check_in_time.replace(" ", "T")
+        : r.check_in_time;
       const checkInHour = new Date(isoStr).getHours();
       return checkInHour <= workStartHour;
     }).length;
 
     const lateArrivals = todayRecords.filter((r) => {
       if (!r.check_in_time) return false;
-      const isoStr = r.check_in_time.includes(" ") ? r.check_in_time.replace(" ", "T") : r.check_in_time;
+      const isoStr = r.check_in_time.includes(" ")
+        ? r.check_in_time.replace(" ", "T")
+        : r.check_in_time;
       const checkInHour = new Date(isoStr).getHours();
       return checkInHour > workStartHour;
     }).length;
 
     const earlyDepartures = todayRecords.filter((r) => {
       if (!r.check_out_time) return false;
-      const isoStr = r.check_out_time.includes(" ") ? r.check_out_time.replace(" ", "T") : r.check_out_time;
+      const isoStr = r.check_out_time.includes(" ")
+        ? r.check_out_time.replace(" ", "T")
+        : r.check_out_time;
       const checkOutHour = new Date(isoStr).getHours();
       return checkOutHour < workEndHour;
     }).length;
@@ -166,7 +166,7 @@ export default function Admin() {
     const checkedIn = records.filter((r) => !r.check_out_time).length;
     const completed = records.filter((r) => r.check_out_time).length;
 
-    const uniqueToday = new Set(todayRecords.map(r => r.employee_name)).size;
+    const uniqueToday = new Set(todayRecords.map((r) => r.employee_name)).size;
     const absent = Math.max(0, employees.length - uniqueToday);
 
     return {
@@ -176,7 +176,7 @@ export default function Admin() {
       earlyDepartures,
       checkedIn,
       completed,
-      absent
+      absent,
     };
   };
 
@@ -265,107 +265,26 @@ export default function Admin() {
   };
 
   return (
-    <div
-      className="min-h-screen relative overflow-hidden"
-      style={{
-        background:
-          "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 40%, #eef2ff 100%)",
-      }}
-    >
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div
-          className="absolute top-[-10%] right-[-5%] w-125 h-125 rounded-full blur-3xl"
-          style={{
-            background: "rgba(255,107,0,0.08)",
-          }}
-        />
-
-        <div
-          className="absolute bottom-[-15%] left-[-10%] w-112.5 h-112.5 rounded-full blur-3xl"
-          style={{
-            background: "rgba(59,130,246,0.06)",
-          }}
-        />
-      </div>
-      <header className="sticky top-0 z-50 backdrop-blur-2xl border-b border-white/40 bg-white/70">
-        <div className="max-w-7xl mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3 mb-1">
-              <h1 className="text-5xl font-bold tracking-tight text-slate-900">
-                ROUVOO<span className="text-primary">.</span>
-              </h1>
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-                  Attendance Dashboard
-                </h1>
-                <p className="text-sm text-slate-500">
-                  Welcome back, {adminUsername}
-                </p>
-              </div>
-            </div>
-
-            {/* Add this button next to Logout */}
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                onClick={() => navigate("/admin/employees")}
-                className="rounded-2xl h-11 px-5"
-              >
-                Manage Employees
-              </Button>
-              <Button variant="outline" onClick={handleLogout}>
-                <LogOut className="mr-2 h-4 w-4" />
-                Logout
-              </Button>
-            </div>
-          </div>
+    <AdminLayout currentPage="dashboard">
+      <div className="max-w-7xl mx-auto">
+        {/* Page Header */}
+        <div className="mb-10">
+          <h1 className="text-4xl font-bold text-slate-900 mb-2">
+            Attendance Dashboard
+          </h1>
+          <p className="text-slate-600">
+            Search, filter, export, and manage attendance records from one
+            centralized dashboard.
+          </p>
         </div>
-      </header>
 
-      <div className="max-w-400 mx-auto px-4 py-8">
-        <div className="mb-7">
-          <div className="rounded-4xl overflow-hidden relative p-8 border border-white/40 shadow-[0_20px_60px_rgba(15,23,42,0.08)]">
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  "linear-gradient(135deg, #0d2150 0%, #0a1628 60%, #14203a 100%)",
-              }}
-            />
-
-            <div
-              className="absolute inset-0"
-              style={{
-                background:
-                  "radial-gradient(circle at top right, rgba(255,107,0,0.18), transparent 30%)",
-              }}
-            />
-
-            <div className="relative z-10">
-              <div className="text-white/60 text-sm mb-2">
-                Attendance Management System
-              </div>
-
-              <h2 className="text-4xl font-bold text-white tracking-tight mb-3">
-                Monitor employee attendance effortlessly.
-              </h2>
-
-              <p className="text-white/70 max-w-2xl leading-relaxed">
-                Search, filter, export, and manage attendance records from one
-                centralized dashboard.
-              </p>
-            </div>
-          </div>
-        </div>
         {/* Filters */}
-        <div className="bg-white/75 backdrop-blur-2xl rounded-[28px] border border-white/60 shadow-[0_10px_40px_rgba(15,23,42,0.06)] p-7 mb-7">
-          <div className="flex items-center justify-between mb-5">
-            <h2 className="text-xl font-bold tracking-tight text-slate-900">
-              Filters
-            </h2>
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-8">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-lg font-bold text-slate-900">Filters</h2>
 
             {/* Quick Filter Buttons */}
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
               <Button
                 variant="outline"
                 size="sm"
@@ -396,13 +315,14 @@ export default function Admin() {
               </Button>
             </div>
           </div>
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-text">
+              <label className="text-sm font-medium text-slate-900">
                 Employee Name
               </label>
               <div className="relative">
-                <Search className="absolute left-3 top-3.5 h-4 w-4 text-text-muted" />
+                <Search className="absolute left-3 top-3.5 h-4 w-4 text-slate-500" />
                 <Input
                   placeholder="Search by name..."
                   value={searchName}
@@ -413,7 +333,7 @@ export default function Admin() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-text">
+              <label className="text-sm font-medium text-slate-900">
                 Start Date
               </label>
               <Input
@@ -424,7 +344,9 @@ export default function Admin() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-text">End Date</label>
+              <label className="text-sm font-medium text-slate-900">
+                End Date
+              </label>
               <Input
                 type="date"
                 value={endDate}
@@ -434,12 +356,11 @@ export default function Admin() {
           </div>
         </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-7 gap-4 mb-6">
-          {/* Total Records */}
-          <div className="bg-white/80 backdrop-blur-2xl rounded-[28px] border border-white/60 shadow-[0_10px_30px_rgba(15,23,42,0.05)] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(15,23,42,0.08)]">
+        {/* Stats Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 hover:shadow-md transition-shadow">
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
                 <svg
                   className="w-5 h-5 text-blue-600"
                   fill="none"
@@ -455,16 +376,13 @@ export default function Admin() {
                 </svg>
               </div>
             </div>
-            <div className="text-sm text-text-muted mb-1">Total Records</div>
-            <div className="text-3xl tracking-tight font-bold text-text">
-              {stats.total}
-            </div>
+            <div className="text-sm text-slate-600 mb-1">Total Records</div>
+            <div className="text-3xl font-bold text-slate-900">{stats.total}</div>
           </div>
 
-          {/* On Time */}
-          <div className="bg-white/80 backdrop-blur-2xl rounded-[28px] border border-white/60 shadow-[0_10px_30px_rgba(15,23,42,0.05)] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(15,23,42,0.08)]">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 hover:shadow-md transition-shadow">
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center">
                 <svg
                   className="w-5 h-5 text-emerald-600"
                   fill="none"
@@ -480,16 +398,15 @@ export default function Admin() {
                 </svg>
               </div>
             </div>
-            <div className="text-sm text-text-muted mb-1">On Time</div>
-            <div className="text-3xl tracking-tight font-bold text-emerald-600">
+            <div className="text-sm text-slate-600 mb-1">On Time</div>
+            <div className="text-3xl font-bold text-emerald-600">
               {stats.onTime}
             </div>
           </div>
 
-          {/* Late Arrivals */}
-          <div className="bg-white/80 backdrop-blur-2xl rounded-[28px] border border-white/60 shadow-[0_10px_30px_rgba(15,23,42,0.05)] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(15,23,42,0.08)]">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 hover:shadow-md transition-shadow">
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-xl bg-orange-100 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-orange-100 flex items-center justify-center">
                 <svg
                   className="w-5 h-5 text-orange-600"
                   fill="none"
@@ -505,91 +422,15 @@ export default function Admin() {
                 </svg>
               </div>
             </div>
-            <div className="text-sm text-text-muted mb-1">Late Arrivals</div>
-            <div className="text-3xl tracking-tight font-bold text-orange-600">
+            <div className="text-sm text-slate-600 mb-1">Late Arrivals</div>
+            <div className="text-3xl font-bold text-orange-600">
               {stats.lateArrivals}
             </div>
           </div>
 
-          {/* Early Departures */}
-          <div className="bg-white/80 backdrop-blur-2xl rounded-[28px] border border-white/60 shadow-[0_10px_30px_rgba(15,23,42,0.05)] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(15,23,42,0.08)]">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 hover:shadow-md transition-shadow">
             <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-xl bg-purple-100 flex items-center justify-center">
-                <svg
-                  className="w-5 h-5 text-purple-600"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-                  />
-                </svg>
-              </div>
-            </div>
-            <div className="text-sm text-text-muted mb-1">Early Departures</div>
-            <div className="text-3xl tracking-tight font-bold text-purple-600">
-              {stats.earlyDepartures}
-            </div>
-          </div>
-
-          {/* Checked In */}
-          <div className="bg-white/80 backdrop-blur-2xl rounded-[28px] border border-white/60 shadow-[0_10px_30px_rgba(15,23,42,0.05)] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(15,23,42,0.08)]">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center">
-                <svg
-                  className="w-5 h-5 text-green-600"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"
-                  />
-                </svg>
-              </div>
-            </div>
-            <div className="text-sm text-text-muted mb-1">Checked In</div>
-            <div className="text-3xl tracking-tight font-bold text-green-600">
-              {stats.checkedIn}
-            </div>
-          </div>
-
-          {/* Completed */}
-          <div className="bg-white/80 backdrop-blur-2xl rounded-[28px] border border-white/60 shadow-[0_10px_30px_rgba(15,23,42,0.05)] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(15,23,42,0.08)]">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center">
-                <svg
-                  className="w-5 h-5 text-slate-600"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-              </div>
-            </div>
-            <div className="text-sm text-text-muted mb-1">Completed</div>
-            <div className="text-3xl tracking-tight font-bold text-slate-600">
-              {stats.completed}
-            </div>
-          </div>
-
-          {/* Absent */}
-          <div className="bg-white/80 backdrop-blur-2xl rounded-[28px] border border-white/60 shadow-[0_10px_30px_rgba(15,23,42,0.05)] p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(15,23,42,0.08)]">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center">
                 <svg
                   className="w-5 h-5 text-red-600"
                   fill="none"
@@ -605,10 +446,8 @@ export default function Admin() {
                 </svg>
               </div>
             </div>
-            <div className="text-sm text-text-muted mb-1">Absent Today</div>
-            <div className="text-3xl tracking-tight font-bold text-red-600">
-              {stats.absent}
-            </div>
+            <div className="text-sm text-slate-600 mb-1">Absent Today</div>
+            <div className="text-3xl font-bold text-red-600">{stats.absent}</div>
           </div>
         </div>
 
@@ -616,34 +455,45 @@ export default function Admin() {
         <AttendanceChart records={records} />
 
         {/* Export & Add Buttons */}
-        <div className="flex justify-between items-center my-4">
+        <div className="flex justify-between items-center my-8 gap-4">
           <AddRecordDialog onSuccess={fetchRecords} />
 
           <Button
             onClick={handleExport}
-            variant="outline"
-            className="rounded-2xl h-11 px-5"
+            className="gap-2 bg-orange-500 hover:bg-orange-600 text-white"
           >
-            <Download className="mr-2 h-4 w-4" />
+            <Download className="w-4 h-4" />
             Export to CSV
           </Button>
         </div>
 
         {/* Records Table */}
-        <div className="overflow-hidden rounded-4xl border border-white/60 bg-white/80 backdrop-blur-2xl shadow-[0_10px_40px_rgba(15,23,42,0.06)]">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <Table>
             <TableHeader>
-              <TableRow className="border-white/40">
-                <TableHead className="text-slate-900">Employee</TableHead>
-                <TableHead className="text-slate-900">Designation</TableHead>
-                <TableHead className="text-slate-900">Date</TableHead>
-                <TableHead className="text-slate-900">Check In</TableHead>
-                <TableHead className="text-slate-900">Check Out</TableHead>
-                <TableHead className="text-slate-900">Work Hours</TableHead>
-                <TableHead className="text-slate-900 text-right">
+              <TableRow className="border-slate-200 bg-slate-50">
+                <TableHead className="text-slate-900 font-semibold">
+                  Employee
+                </TableHead>
+                <TableHead className="text-slate-900 font-semibold">
+                  Designation
+                </TableHead>
+                <TableHead className="text-slate-900 font-semibold">
+                  Date
+                </TableHead>
+                <TableHead className="text-slate-900 font-semibold">
+                  Check In
+                </TableHead>
+                <TableHead className="text-slate-900 font-semibold">
+                  Check Out
+                </TableHead>
+                <TableHead className="text-slate-900 font-semibold">
+                  Work Hours
+                </TableHead>
+                <TableHead className="text-slate-900 font-semibold text-right">
                   Status
                 </TableHead>
-                <TableHead className="text-slate-900 text-right">
+                <TableHead className="text-slate-900 font-semibold text-right">
                   Actions
                 </TableHead>
               </TableRow>
@@ -652,10 +502,10 @@ export default function Admin() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-20">
+                  <TableCell colSpan={8} className="text-center py-20">
                     <div className="flex flex-col items-center justify-center space-y-3">
-                      <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-                      <p className="text-slate-500 font-medium">
+                      <div className="w-8 h-8 border-4 border-orange-500 border-t-transparent rounded-full animate-spin" />
+                      <p className="text-slate-600 font-medium">
                         Loading records...
                       </p>
                     </div>
@@ -663,16 +513,16 @@ export default function Admin() {
                 </TableRow>
               ) : records.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-20">
+                  <TableCell colSpan={8} className="text-center py-20">
                     <div className="flex flex-col items-center justify-center space-y-2">
-                      <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mb-2">
+                      <div className="w-12 h-12 rounded-lg bg-slate-100 flex items-center justify-center mb-2">
                         <Search className="h-6 w-6 text-slate-400" />
                       </div>
                       <p className="text-slate-900 font-semibold text-lg">
                         No records found
                       </p>
-                      <p className="text-slate-500">
-                        Try adjusting your filters or search terms
+                      <p className="text-slate-600 text-sm">
+                        Try adjusting your filters
                       </p>
                     </div>
                   </TableCell>
@@ -681,26 +531,24 @@ export default function Admin() {
                 records.map((record) => (
                   <TableRow
                     key={record.id}
-                    className="group hover:bg-slate-50/50 transition-colors border-white/40"
+                    className="border-slate-200 hover:bg-slate-50 transition-colors"
                   >
-                    <TableCell className="py-4">
-                      <div className="font-semibold text-slate-900">
-                        {record.employee_name}
-                      </div>
+                    <TableCell className="text-slate-900 font-medium">
+                      {record.employee_name}
                     </TableCell>
-                    <TableCell className="text-slate-500">
+                    <TableCell className="text-slate-600">
                       {record.designation}
                     </TableCell>
                     <TableCell className="text-slate-600">
                       {formatDateStr(record.date)}
                     </TableCell>
-                    <TableCell className="text-emerald-600 font-medium">
+                    <TableCell className="text-slate-600">
                       {formatTime(record.check_in_time)}
                     </TableCell>
-                    <TableCell className="text-orange-600 font-medium">
+                    <TableCell className="text-slate-600">
                       {formatTime(record.check_out_time)}
                     </TableCell>
-                    <TableCell className="text-slate-900 font-semibold">
+                    <TableCell className="text-slate-600">
                       {calculateWorkHours(
                         record.check_in_time,
                         record.check_out_time,
@@ -719,6 +567,6 @@ export default function Admin() {
           </Table>
         </div>
       </div>
-    </div>
+    </AdminLayout>
   );
 }
