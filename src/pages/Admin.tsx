@@ -32,6 +32,9 @@ export default function Admin() {
   const [searchName, setSearchName] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [activeFilter, setActiveFilter] = useState<
+    "today" | "week" | "month" | "year" | null
+  >(null);
 
   const fetchRecords = useCallback(async () => {
     setLoading(true);
@@ -130,28 +133,31 @@ export default function Admin() {
   };
 
   const calculateStats = () => {
-    const today = new Date().toISOString().split("T")[0];
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Lagos",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
     const todayRecords = records.filter((r) => r.date === today);
 
-    const workStartHour = 9;
+    const onTimeThreshold = "10:30:00";
     const workEndHour = 17;
 
     const onTime = todayRecords.filter((r) => {
       if (!r.check_in_time) return false;
-      const isoStr = r.check_in_time.includes(" ")
-        ? r.check_in_time.replace(" ", "T")
+      const timePart = r.check_in_time.includes(" ")
+        ? r.check_in_time.split(" ")[1]
         : r.check_in_time;
-      const checkInHour = new Date(isoStr).getHours();
-      return checkInHour <= workStartHour;
+      return timePart <= onTimeThreshold;
     }).length;
 
     const lateArrivals = todayRecords.filter((r) => {
       if (!r.check_in_time) return false;
-      const isoStr = r.check_in_time.includes(" ")
-        ? r.check_in_time.replace(" ", "T")
+      const timePart = r.check_in_time.includes(" ")
+        ? r.check_in_time.split(" ")[1]
         : r.check_in_time;
-      const checkInHour = new Date(isoStr).getHours();
-      return checkInHour > workStartHour;
+      return timePart > onTimeThreshold;
     }).length;
 
     const earlyDepartures = todayRecords.filter((r) => {
@@ -259,6 +265,7 @@ export default function Admin() {
       startDate = yearAgo.toISOString().split("T")[0];
     }
 
+    setActiveFilter(filter);
     setStartDate(startDate);
     setEndDate(endDate);
     fetchRecords();
@@ -266,7 +273,7 @@ export default function Admin() {
 
   return (
     <AdminLayout currentPage="dashboard">
-      <div className="max-w-7xl mx-auto">
+      <div className="px-[8%]">
         {/* Page Header */}
         <div className="mb-10">
           <h1 className="text-4xl font-bold text-slate-900 mb-2">
@@ -289,6 +296,7 @@ export default function Admin() {
                 variant="outline"
                 size="sm"
                 onClick={() => setQuickFilter("today")}
+                className={activeFilter === "today" ? "bg-orange-500 text-white border-orange-500 hover:bg-orange-600" : ""}
               >
                 Today
               </Button>
@@ -296,6 +304,7 @@ export default function Admin() {
                 variant="outline"
                 size="sm"
                 onClick={() => setQuickFilter("week")}
+                className={activeFilter === "week" ? "bg-orange-500 text-white border-orange-500 hover:bg-orange-600" : ""}
               >
                 This Week
               </Button>
@@ -303,6 +312,7 @@ export default function Admin() {
                 variant="outline"
                 size="sm"
                 onClick={() => setQuickFilter("month")}
+                className={activeFilter === "month" ? "bg-orange-500 text-white border-orange-500 hover:bg-orange-600" : ""}
               >
                 This Month
               </Button>
@@ -310,6 +320,7 @@ export default function Admin() {
                 variant="outline"
                 size="sm"
                 onClick={() => setQuickFilter("year")}
+                className={activeFilter === "year" ? "bg-orange-500 text-white border-orange-500 hover:bg-orange-600" : ""}
               >
                 This Year
               </Button>
@@ -377,7 +388,9 @@ export default function Admin() {
               </div>
             </div>
             <div className="text-sm text-slate-600 mb-1">Total Records</div>
-            <div className="text-3xl font-bold text-slate-900">{stats.total}</div>
+            <div className="text-3xl font-bold text-slate-900">
+              {stats.total}
+            </div>
           </div>
 
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 hover:shadow-md transition-shadow">
@@ -447,7 +460,9 @@ export default function Admin() {
               </div>
             </div>
             <div className="text-sm text-slate-600 mb-1">Absent Today</div>
-            <div className="text-3xl font-bold text-red-600">{stats.absent}</div>
+            <div className="text-3xl font-bold text-red-600">
+              {stats.absent}
+            </div>
           </div>
         </div>
 

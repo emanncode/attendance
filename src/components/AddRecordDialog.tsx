@@ -77,7 +77,7 @@ export default function AddRecordDialog({ onSuccess }: AddRecordDialogProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="rounded-2xl h-11 px-5">
+        <Button className=" h-11 px-5">
           <Plus className="mr-2 h-4 w-4" />
           Add New Record
         </Button>

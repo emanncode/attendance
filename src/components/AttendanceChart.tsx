@@ -23,6 +23,18 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
 
   const chartData = useMemo(() => {
     const now = new Date();
+    
+    const getLagosDateStr = (date: Date) => {
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Africa/Lagos",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(date);
+    };
+
+    const currentLagosDate = getLagosDateStr(now);
+
     const data: {
       date: string;
       present: number;
@@ -30,11 +42,17 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
       early: number;
     }[] = [];
 
-    // Helper to parse server date (UTC) to local date
+    // Helper to parse server date (local) to local date object
     const parseDate = (dateStr: string | null) => {
       if (!dateStr) return null;
       const isoStr = dateStr.includes(" ") ? dateStr.replace(" ", "T") : dateStr;
       return new Date(isoStr);
+    };
+
+    const isLate = (d: Date) => {
+      const hours = d.getHours();
+      const minutes = d.getMinutes();
+      return hours > 10 || (hours === 10 && minutes > 30);
     };
 
     if (timeRange === "day") {
@@ -49,25 +67,21 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
           if (!checkIn) return false;
           return (
             checkIn.getHours() === hour.getHours() &&
-            checkIn.toDateString() === now.toDateString()
+            r.date === currentLagosDate
           );
         });
 
         data.push({
           date: hourStr,
           present: hourRecords.length,
-          late: hourRecords.filter(
-            (r) => {
-                const d = parseDate(r.check_in_time);
-                return d ? d.getHours() > 8 : false;
-            },
-          ).length,
-          early: hourRecords.filter(
-            (r) => {
-                const d = parseDate(r.check_out_time);
-                return d ? d.getHours() < 17 : false;
-            },
-          ).length,
+          late: hourRecords.filter((r) => {
+            const d = parseDate(r.check_in_time);
+            return d ? isLate(d) : false;
+          }).length,
+          early: hourRecords.filter((r) => {
+            const d = parseDate(r.check_out_time);
+            return d ? d.getHours() < 17 : false;
+          }).length,
         });
       }
     } else if (timeRange === "week") {
@@ -76,26 +90,23 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
         const day = new Date(now);
         day.setDate(now.getDate() - i);
         const dateStr = day.toLocaleDateString("en-US", { weekday: "short" });
+        const lagosDate = getLagosDateStr(day);
 
         const dayRecords = records.filter(
-          (r) => r.date === day.toISOString().split("T")[0],
+          (r) => r.date === lagosDate,
         );
 
         data.push({
           date: dateStr,
           present: dayRecords.length,
-          late: dayRecords.filter(
-            (r) => {
-                const d = parseDate(r.check_in_time);
-                return d ? d.getHours() > 8 : false;
-            },
-          ).length,
-          early: dayRecords.filter(
-            (r) => {
-                const d = parseDate(r.check_out_time);
-                return d ? d.getHours() < 17 : false;
-            },
-          ).length,
+          late: dayRecords.filter((r) => {
+            const d = parseDate(r.check_in_time);
+            return d ? isLate(d) : false;
+          }).length,
+          early: dayRecords.filter((r) => {
+            const d = parseDate(r.check_out_time);
+            return d ? d.getHours() < 17 : false;
+          }).length,
         });
       }
     } else if (timeRange === "month") {
@@ -114,18 +125,14 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
         data.push({
           date: `Week ${4 - i}`,
           present: weekRecords.length,
-          late: weekRecords.filter(
-            (r) => {
-                const d = parseDate(r.check_in_time);
-                return d ? d.getHours() > 8 : false;
-            },
-          ).length,
-          early: weekRecords.filter(
-            (r) => {
-                const d = parseDate(r.check_out_time);
-                return d ? d.getHours() < 17 : false;
-            },
-          ).length,
+          late: weekRecords.filter((r) => {
+            const d = parseDate(r.check_in_time);
+            return d ? isLate(d) : false;
+          }).length,
+          early: weekRecords.filter((r) => {
+            const d = parseDate(r.check_out_time);
+            return d ? d.getHours() < 17 : false;
+          }).length,
         });
       }
     } else if (timeRange === "year") {
@@ -146,18 +153,14 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
         data.push({
           date: monthStr,
           present: monthRecords.length,
-          late: monthRecords.filter(
-            (r) => {
-                const d = parseDate(r.check_in_time);
-                return d ? d.getHours() > 8 : false;
-            },
-          ).length,
-          early: monthRecords.filter(
-            (r) => {
-                const d = parseDate(r.check_out_time);
-                return d ? d.getHours() < 17 : false;
-            },
-          ).length,
+          late: monthRecords.filter((r) => {
+            const d = parseDate(r.check_in_time);
+            return d ? isLate(d) : false;
+          }).length,
+          early: monthRecords.filter((r) => {
+            const d = parseDate(r.check_out_time);
+            return d ? d.getHours() < 17 : false;
+          }).length,
         });
       }
     }
@@ -195,7 +198,7 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
               variant={timeRange === range ? "default" : "outline"}
               size="sm"
               onClick={() => setTimeRange(range)}
-              className={`capitalize rounded-xl px-4 transition-all duration-300  ${
+              className={`capitalize px-4 transition-all duration-300  ${
                 timeRange === range
                   ? "shadow-lg scale-[1.02]"
                   : "hover:bg-white hover:shadow-sm"

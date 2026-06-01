@@ -257,7 +257,7 @@ export default function Home() {
                     onClick={() => setActiveTab(t)}
                     className={`
                       flex-1 rounded-lg py-3 text-sm sm:text-[15px]
-                      font-medium transition-all duration-300
+                      font-medium transition-all duration-300 cursor-pointer
                       ${
                         isActive
                           ? "bg-white shadow"

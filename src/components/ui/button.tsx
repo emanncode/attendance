@@ -20,7 +20,7 @@ const buttonVariants = cva(
           "bg-gradient-to-r from-emerald-500 to-emerald-600 text-white hover:scale-[1.02] hover:shadow-lg focus-visible:ring-success active:scale-[0.98]",
       },
       size: {
-        default: "h-9 px-4 py-2",
+        default: "h-9 p-4",
         sm: "h-8 px-3 text-xs",
         lg: "h-12 px-6 rounded-xl",
         icon: "h-9 w-9",

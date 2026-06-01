@@ -137,7 +137,7 @@ export default function Employees() {
 
   return (
     <AdminLayout currentPage="employees">
-      <div className="max-w-7xl mx-auto">
+      <div className="px-[8.5%]">
         {/* Header with Add Button */}
         <div className="mb-10">
           <h1 className="text-4xl font-bold text-slate-900 mb-2">Employees</h1>
