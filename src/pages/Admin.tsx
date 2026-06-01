@@ -141,7 +141,7 @@ export default function Admin() {
     }).format(new Date());
     const todayRecords = records.filter((r) => r.date === today);
 
-    const onTimeThreshold = "10:30:00";
+    const onTimeThreshold = "9:30:00";
     const workEndHour = 17;
 
     const onTime = todayRecords.filter((r) => {
