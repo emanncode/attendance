@@ -23,7 +23,7 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
 
   const chartData = useMemo(() => {
     const now = new Date();
-    
+
     const getLagosDateStr = (date: Date) => {
       return new Intl.DateTimeFormat("en-CA", {
         timeZone: "Africa/Lagos",
@@ -45,7 +45,9 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
     // Helper to parse server date (local) to local date object
     const parseDate = (dateStr: string | null) => {
       if (!dateStr) return null;
-      const isoStr = dateStr.includes(" ") ? dateStr.replace(" ", "T") : dateStr;
+      const isoStr = dateStr.includes(" ")
+        ? dateStr.replace(" ", "T")
+        : dateStr;
       return new Date(isoStr);
     };
 
@@ -53,6 +55,11 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
       const hours = d.getHours();
       const minutes = d.getMinutes();
       return hours > 10 || (hours === 10 && minutes > 30);
+    };
+
+    const isEarly = (d: string) => {
+      const timePart = d.includes(" ") ? d.split(" ")[1] : d;
+      return timePart < "17:00:00";
     };
 
     if (timeRange === "day") {
@@ -79,8 +86,7 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
             return d ? isLate(d) : false;
           }).length,
           early: hourRecords.filter((r) => {
-            const d = parseDate(r.check_out_time);
-            return d ? d.getHours() < 17 : false;
+            return r.check_out_time ? isEarly(r.check_out_time) : false;
           }).length,
         });
       }
@@ -92,9 +98,7 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
         const dateStr = day.toLocaleDateString("en-US", { weekday: "short" });
         const lagosDate = getLagosDateStr(day);
 
-        const dayRecords = records.filter(
-          (r) => r.date === lagosDate,
-        );
+        const dayRecords = records.filter((r) => r.date === lagosDate);
 
         data.push({
           date: dateStr,
@@ -104,8 +108,7 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
             return d ? isLate(d) : false;
           }).length,
           early: dayRecords.filter((r) => {
-            const d = parseDate(r.check_out_time);
-            return d ? d.getHours() < 17 : false;
+            return r.check_out_time ? isEarly(r.check_out_time) : false;
           }).length,
         });
       }
@@ -130,8 +133,7 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
             return d ? isLate(d) : false;
           }).length,
           early: weekRecords.filter((r) => {
-            const d = parseDate(r.check_out_time);
-            return d ? d.getHours() < 17 : false;
+            return r.check_out_time ? isEarly(r.check_out_time) : false;
           }).length,
         });
       }
@@ -158,8 +160,7 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
             return d ? isLate(d) : false;
           }).length,
           early: monthRecords.filter((r) => {
-            const d = parseDate(r.check_out_time);
-            return d ? d.getHours() < 17 : false;
+            return r.check_out_time ? isEarly(r.check_out_time) : false;
           }).length,
         });
       }
@@ -182,7 +183,7 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
           background: "rgba(255,107,0,0.08)",
         }}
       />
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col lg:flex-row lg:items-start justify-between mb-6">
         <div>
           <h3 className="text-2xl font-bold tracking-tight text-slate-900 mb-2">
             Attendance Overview

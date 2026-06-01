@@ -141,8 +141,8 @@ export default function Admin() {
     }).format(new Date());
     const todayRecords = records.filter((r) => r.date === today);
 
-    const onTimeThreshold = "9:30:00";
-    const workEndHour = 17;
+    const onTimeThreshold = "10:30:00";
+    const earlyDepartureThreshold = "17:00:00";
 
     const onTime = todayRecords.filter((r) => {
       if (!r.check_in_time) return false;
@@ -162,11 +162,10 @@ export default function Admin() {
 
     const earlyDepartures = todayRecords.filter((r) => {
       if (!r.check_out_time) return false;
-      const isoStr = r.check_out_time.includes(" ")
-        ? r.check_out_time.replace(" ", "T")
+      const timePart = r.check_out_time.includes(" ")
+        ? r.check_out_time.split(" ")[1]
         : r.check_out_time;
-      const checkOutHour = new Date(isoStr).getHours();
-      return checkOutHour < workEndHour;
+      return timePart < earlyDepartureThreshold;
     }).length;
 
     const checkedIn = records.filter((r) => !r.check_out_time).length;
@@ -273,7 +272,7 @@ export default function Admin() {
 
   return (
     <AdminLayout currentPage="dashboard">
-      <div className="px-[8%]">
+      <div className="lg:px-[8%]">
         {/* Page Header */}
         <div className="mb-10">
           <h1 className="text-4xl font-bold text-slate-900 mb-2">
@@ -287,7 +286,7 @@ export default function Admin() {
 
         {/* Filters */}
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 mb-8">
-          <div className="flex items-center justify-between mb-6">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between mb-6">
             <h2 className="text-lg font-bold text-slate-900">Filters</h2>
 
             {/* Quick Filter Buttons */}
@@ -296,7 +295,11 @@ export default function Admin() {
                 variant="outline"
                 size="sm"
                 onClick={() => setQuickFilter("today")}
-                className={activeFilter === "today" ? "bg-orange-500 text-white border-orange-500 hover:bg-orange-600" : ""}
+                className={
+                  activeFilter === "today"
+                    ? "bg-orange-500 text-white border-orange-500 hover:bg-orange-600"
+                    : ""
+                }
               >
                 Today
               </Button>
@@ -304,7 +307,11 @@ export default function Admin() {
                 variant="outline"
                 size="sm"
                 onClick={() => setQuickFilter("week")}
-                className={activeFilter === "week" ? "bg-orange-500 text-white border-orange-500 hover:bg-orange-600" : ""}
+                className={
+                  activeFilter === "week"
+                    ? "bg-orange-500 text-white border-orange-500 hover:bg-orange-600"
+                    : ""
+                }
               >
                 This Week
               </Button>
@@ -312,7 +319,11 @@ export default function Admin() {
                 variant="outline"
                 size="sm"
                 onClick={() => setQuickFilter("month")}
-                className={activeFilter === "month" ? "bg-orange-500 text-white border-orange-500 hover:bg-orange-600" : ""}
+                className={
+                  activeFilter === "month"
+                    ? "bg-orange-500 text-white border-orange-500 hover:bg-orange-600"
+                    : ""
+                }
               >
                 This Month
               </Button>
@@ -320,7 +331,11 @@ export default function Admin() {
                 variant="outline"
                 size="sm"
                 onClick={() => setQuickFilter("year")}
-                className={activeFilter === "year" ? "bg-orange-500 text-white border-orange-500 hover:bg-orange-600" : ""}
+                className={
+                  activeFilter === "year"
+                    ? "bg-orange-500 text-white border-orange-500 hover:bg-orange-600"
+                    : ""
+                }
               >
                 This Year
               </Button>
@@ -475,7 +490,7 @@ export default function Admin() {
 
           <Button
             onClick={handleExport}
-            className="gap-2 bg-orange-500 hover:bg-orange-600 text-white"
+            className="gap-2 bg-orange-500 hover:bg-orange-600 text-white h-11 px-5"
           >
             <Download className="w-4 h-4" />
             Export to CSV
