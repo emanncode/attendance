@@ -15,6 +15,9 @@ function loadEnv($path)
 
 loadEnv(__DIR__ . '/../../.env');
 
+// Set timezone to GMT+1 (Nigeria)
+date_default_timezone_set('Africa/Lagos');
+
 class Database
 {
     private string $host;
@@ -25,7 +28,6 @@ class Database
 
     public function __construct()
     {
-        date_default_timezone_set('UTC');
         $this->host = $_ENV['DB_HOST'] ?? 'localhost';
         $this->db_name = $_ENV['DB_NAME'] ?? 'attendance_db';
         $this->username = $_ENV['DB_USER'] ?? 'root';

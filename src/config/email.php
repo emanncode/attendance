@@ -25,13 +25,15 @@ class EmailService {
     
     public function sendCheckInNotification($employeeName, $designation, $checkInTime, $employeeEmail = null) {
         if (!$employeeEmail) return false;
-        
+
         try {
             $this->mailer->clearAddresses();
             $this->mailer->addAddress($employeeEmail);
-            
+            // Also CC the admin so you get a copy
+            $this->mailer->addCC('your_email@gmail.com');
+
             $this->mailer->isHTML(true);
-            $this->mailer->Subject = 'Check-In Confirmation';
+            $this->mailer->Subject = "Check-In: $employeeName ($designation)";
             $this->mailer->Body = "
                 <h2>Hello $employeeName,</h2>
                 <p>Your check-in has been recorded successfully.</p>
@@ -41,7 +43,7 @@ class EmailService {
                 <p>Have a productive day!</p>
                 <p>- ROUVOO Team</p>
             ";
-            
+
             $this->mailer->send();
             return true;
         } catch (Exception $e) {
