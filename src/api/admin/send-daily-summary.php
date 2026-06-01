@@ -10,8 +10,8 @@ $db = $database->getConnection();
 // Get today's stats
 $today = date('Y-m-d');
 $query = "SELECT COUNT(*) as total,
-          SUM(CASE WHEN TIME(check_in_time) <= '10:30:00' THEN 1 ELSE 0 END) as on_time,
-          SUM(CASE WHEN TIME(check_in_time) > '10:30:00' THEN 1 ELSE 0 END) as late
+          SUM(CASE WHEN TIME(check_in_time) <= '9:30:00' THEN 1 ELSE 0 END) as on_time,
+          SUM(CASE WHEN TIME(check_in_time) > '9:30:00' THEN 1 ELSE 0 END) as late
           FROM attendance 
           WHERE date = :date";
 
