@@ -77,7 +77,7 @@ try {
     http_response_code(500);
     echo json_encode([
         'success' => false,
-        'message' => 'Login error: ' . $e->getMessage()
+        'message' => 'An internal error occurred. Please try again later.'
     ]);
 }
 ?>
