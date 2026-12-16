@@ -2,35 +2,85 @@
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
-require __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/database.php';
 
 class EmailService {
     private $mailer;
-    
+    private string $adminEmail;
+
+    private static function getEnvValue(string $name): ?string {
+        $value = getenv($name);
+        if ($value === false || $value === '') {
+            $value = $_ENV[$name] ?? $_SERVER[$name] ?? null;
+        }
+
+        if (!is_string($value)) {
+            return null;
+        }
+
+        $value = trim($value);
+        return $value === '' ? null : $value;
+    }
+
+    private static function requireEnvValue(string $name): string {
+        $value = self::getEnvValue($name);
+        if ($value === null) {
+            throw new RuntimeException("Missing required email configuration: $name");
+        }
+        return $value;
+    }
+
     public function __construct() {
+        $host = self::requireEnvValue('MAIL_HOST');
+        $portValue = self::requireEnvValue('MAIL_PORT');
+        if (!ctype_digit($portValue) || (int)$portValue < 1 || (int)$portValue > 65535) {
+            throw new RuntimeException('Invalid email configuration: MAIL_PORT must be a valid port number');
+        }
+
+        $username = self::requireEnvValue('MAIL_USERNAME');
+        $password = self::requireEnvValue('MAIL_PASSWORD');
+        $fromAddress = self::requireEnvValue('MAIL_FROM_ADDRESS');
+        $fromName = self::requireEnvValue('MAIL_FROM_NAME');
+
+        if (!filter_var($fromAddress, FILTER_VALIDATE_EMAIL)) {
+            throw new RuntimeException('Invalid email configuration: MAIL_FROM_ADDRESS must be a valid email address');
+        }
+
+        $adminEmail = self::getEnvValue('MAIL_ADMIN_ADDRESS') ?? $username;
+        if (!filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
+            throw new RuntimeException('Invalid email configuration: MAIL_ADMIN_ADDRESS must be a valid email address');
+        }
+        $this->adminEmail = $adminEmail;
+
         $this->mailer = new PHPMailer(true);
-        
+
         // SMTP Configuration
         $this->mailer->isSMTP();
-        $this->mailer->Host = 'smtp.gmail.com';
+        $this->mailer->Host = $host;
         $this->mailer->SMTPAuth = true;
-        $this->mailer->Username = 'your_email@gmail.com'; // Change to official email
-        $this->mailer->Password = 'REDACTED_SMTP_PASSWORD';
+        $this->mailer->Username = $username;
+        $this->mailer->Password = $password;
         $this->mailer->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-        $this->mailer->Port = 587;
-        
+        $this->mailer->Port = (int)$portValue;
+
         // Default sender
-        $this->mailer->setFrom('noreply@rouvoo.com', 'ROUVOO Attendance');
+        $this->mailer->setFrom($fromAddress, $fromName);
     }
-    
+
+    public function getAdminEmail(): string {
+        return $this->adminEmail;
+    }
+
     public function sendCheckInNotification($employeeName, $designation, $checkInTime, $employeeEmail = null) {
         if (!$employeeEmail) return false;
 
         try {
             $this->mailer->clearAddresses();
+            $this->mailer->clearCCs();
             $this->mailer->addAddress($employeeEmail);
             // Also CC the admin so you get a copy
-            $this->mailer->addCC('your_email@gmail.com');
+            $this->mailer->addCC($this->adminEmail);
 
             $this->mailer->isHTML(true);
             $this->mailer->Subject = "Check-In: $employeeName ($designation)";
@@ -57,6 +107,7 @@ class EmailService {
         
         try {
             $this->mailer->clearAddresses();
+            $this->mailer->clearCCs();
             $this->mailer->addAddress($employeeEmail);
             
             $this->mailer->isHTML(true);
@@ -83,6 +134,7 @@ class EmailService {
     public function sendDailySummaryToAdmin($adminEmail, $date, $totalRecords, $onTime, $late) {
         try {
             $this->mailer->clearAddresses();
+            $this->mailer->clearCCs();
             $this->mailer->addAddress($adminEmail);
             
             $this->mailer->isHTML(true);

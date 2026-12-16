@@ -78,14 +78,18 @@ if ($stmt->execute()) {
     $employeeData = $emailStmt->fetch();
     
     if ($employeeData && $employeeData['email']) {
-        require_once __DIR__ . '/../config/email.php';
-        $emailService = new EmailService();
-        $emailService->sendCheckInNotification(
-            $name,
-            $designation,
-            $checkInTime,
-            $employeeData['email']
-        );
+        try {
+            require_once __DIR__ . '/../config/email.php';
+            $emailService = new EmailService();
+            $emailService->sendCheckInNotification(
+                $name,
+                $designation,
+                $checkInTime,
+                $employeeData['email']
+            );
+        } catch (Throwable $e) {
+            error_log('Email configuration error: ' . $e->getMessage());
+        }
     }
 
     http_response_code(201);

@@ -12,7 +12,8 @@ reset-admin-password.php
 
 # Environment
 .env
-.env.local
+.env.*
+!.env.example
 
 # Logs
 *.log

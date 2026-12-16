@@ -63,9 +63,18 @@ From the `attendance-backend/` folder:
 ```bash
 mysql -u attendance_user -p attendance_db < database.sql
 ```
-*(Password: `your_db_password`)*
+*(Use the strong database password you configured above.)*
 
-### 3. Environment Variables
+### 3. Create Admin User
+Create an admin account with your own strong password. Generate a bcrypt hash with PHP and insert it into the `admin_users` table:
+```bash
+php -r "echo password_hash('your_strong_password', PASSWORD_DEFAULT), PHP_EOL;"
+```
+```sql
+INSERT INTO admin_users (username, password) VALUES ('admin', '<paste_generated_hash>');
+```
+
+### 4. Environment Variables
 Create a `.env` file in the `attendance-backend/` folder:
 ```env
 DB_HOST=127.0.0.1
@@ -74,14 +83,18 @@ DB_USER=attendance_user
 DB_PASS=your_db_password
 ALLOWED_ORIGIN=http://localhost:5173
 
-# Email configuration (Gmail example)
-GMAILER_HOST=smtp.gmail.com
-GMAILER_PORT=587
-GMAILER_ACCT=your_email@gmail.com
-GMAILER_PASS=your_app_password
+# SMTP / Email configuration (Gmail example)
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=your_email@gmail.com
+MAIL_PASSWORD=your_app_password
+MAIL_FROM_ADDRESS=noreply@example.com
+MAIL_FROM_NAME=ROUVOO Attendance
+# Optional: defaults to MAIL_USERNAME
+MAIL_ADMIN_ADDRESS=admin@example.com
 ```
 
-### 4. Install Dependencies
+### 5. Install Dependencies
 ```bash
 composer install
 ```

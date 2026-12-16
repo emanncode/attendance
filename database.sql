@@ -41,11 +41,6 @@ CREATE TABLE
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
   );
 
-INSERT INTO
-  admin_users (username, password)
-VALUES
-  (
-    'admin',
-    'REDACTED_ADMIN_PASSWORD_HASH'
-  ) ON DUPLICATE KEY
-UPDATE password = VALUES(password);
+-- Create the first admin user with your own strong password after importing this schema:
+--   php -r "echo password_hash('your_strong_password', PASSWORD_DEFAULT), PHP_EOL;"
+--   INSERT INTO admin_users (username, password) VALUES ('admin', '<paste_generated_hash>');

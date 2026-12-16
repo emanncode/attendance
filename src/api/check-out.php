@@ -77,15 +77,19 @@ if ($stmt->execute()) {
     $employeeData = $emailStmt->fetch();
 
     if ($employeeData && $employeeData['email']) {
-        require_once __DIR__ . '/../config/email.php';
-        $emailService = new EmailService();
-        $emailService->sendCheckOutNotification(
-            $name,
-            $record['check_in_time'],
-            $checkOutTime,
-            $formattedDuration,
-            $employeeData['email']
-        );
+        try {
+            require_once __DIR__ . '/../config/email.php';
+            $emailService = new EmailService();
+            $emailService->sendCheckOutNotification(
+                $name,
+                $record['check_in_time'],
+                $checkOutTime,
+                $formattedDuration,
+                $employeeData['email']
+            );
+        } catch (Throwable $e) {
+            error_log('Email configuration error: ' . $e->getMessage());
+        }
     }
 
     http_response_code(200);

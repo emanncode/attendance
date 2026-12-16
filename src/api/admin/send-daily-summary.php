@@ -20,10 +20,16 @@ $stmt->bindParam(':date', $today);
 $stmt->execute();
 $stats = $stmt->fetch();
 
-// Get admin email from admin_users table or config
-$adminEmail = 'your_email@gmail.com'; // Change to official work email
+try {
+    $emailService = new EmailService();
+    $adminEmail = $emailService->getAdminEmail();
+} catch (Throwable $e) {
+    error_log('Email configuration error: ' . $e->getMessage());
+    http_response_code(500);
+    echo json_encode(['success' => false, 'message' => 'Email service is not configured correctly']);
+    exit();
+}
 
-$emailService = new EmailService();
 $emailService->sendDailySummaryToAdmin(
     $adminEmail,
     $today,
