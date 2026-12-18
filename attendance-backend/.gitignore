@@ -1,0 +1,27 @@
+# Dependencies
+vendor/
+
+# Database config
+config/database.php
+
+# Test files
+test*.php
+generate-password.php
+reset-admin.php
+reset-admin-password.php
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
