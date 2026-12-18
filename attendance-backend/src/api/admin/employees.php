@@ -1,35 +1,20 @@
 <?php
+
+declare(strict_types=1);
+
 require_once __DIR__ . '/../../config/auth.php';
-verifyAdminToken();
 
-if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-    http_response_code(405);
-    echo json_encode(['success' => false, 'message' => 'Method not allowed']);
-    exit();
-}
+use App\Services\AttendanceService;
+use App\Utils\Request;
+use App\Utils\Response;
 
-try {
-    $database = new Database();
-    $db = $database->getConnection();
+start_api_request();
+Request::requireMethod('GET');
 
-    // Get unique employees from attendance
-    $query = "SELECT DISTINCT employee_name, designation 
-              FROM attendance 
-              ORDER BY employee_name ASC";
+require_admin_session();
 
-    $stmt = $db->prepare($query);
-    $stmt->execute();
-    $employees = $stmt->fetchAll();
+$database = new Database();
+$service = AttendanceService::fromEnvironment($database->getConnection());
+$employees = $service->listRecordedEmployees();
 
-    echo json_encode([
-        'success' => true,
-        'message' => 'Employees fetched from attendance records',
-        'data' => $employees
-    ]);
-} catch (Exception $e) {
-    http_response_code(500);
-    echo json_encode([
-        'success' => false,
-        'message' => 'Database error: ' . $e->getMessage()
-    ]);
-}
+Response::success($employees, 'Employees fetched from attendance records', 200, ['count' => count($employees)]);

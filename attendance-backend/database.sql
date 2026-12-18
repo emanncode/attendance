@@ -1,34 +1,72 @@
+-- Rouvoo Attendance - fresh-install schema.
+--
+-- Use this file only for a new, empty installation. It creates the final
+-- hardened schema directly. Existing installations must run
+-- migrations/001_security_hardening.sql instead; CREATE TABLE IF NOT EXISTS
+-- would silently leave old tables untouched.
+--
+-- Requires MySQL 8.0.16 or newer so that CHECK constraints are enforced.
+
 CREATE DATABASE IF NOT EXISTS attendance_db;
 
 USE attendance_db;
-
-CREATE TABLE
-  IF NOT EXISTS attendance (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    employee_name VARCHAR(255) NOT NULL,
-    designation VARCHAR(255) NOT NULL,
-    check_in_time DATETIME NOT NULL,
-    check_out_time DATETIME NULL,
-    check_in_lat DECIMAL(10, 8) NOT NULL,
-    check_in_lng DECIMAL(11, 8) NOT NULL,
-    check_out_lat DECIMAL(10, 8) NULL,
-    check_out_lng DECIMAL(11, 8) NULL,
-    date DATE NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX idx_date (date),
-    INDEX idx_employee (employee_name),
-    INDEX idx_date_employee (date, employee_name)
-  );
 
 CREATE TABLE
   IF NOT EXISTS employees (
     id INT AUTO_INCREMENT PRIMARY KEY,
     employee_name VARCHAR(255) NOT NULL,
     designation VARCHAR(255) NOT NULL,
-    email VARCHAR(255),
+    email VARCHAR(255) NULL,
+    pin_hash VARCHAR(255) NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY unique_employee_designation (employee_name, designation)
+    updated_at TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY unique_employee_designation (employee_name, designation),
+    INDEX idx_employees_active_name (is_active, employee_name)
+  );
+
+CREATE TABLE
+  IF NOT EXISTS attendance (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    employee_id INT NULL,
+    employee_name VARCHAR(255) NOT NULL,
+    designation VARCHAR(255) NOT NULL,
+    check_in_time DATETIME NOT NULL,
+    check_out_time DATETIME NULL,
+    check_in_lat DECIMAL(10, 8) NULL,
+    check_in_lng DECIMAL(11, 8) NULL,
+    check_out_lat DECIMAL(10, 8) NULL,
+    check_out_lng DECIMAL(11, 8) NULL,
+    check_in_accuracy_m DECIMAL(8, 2) NULL,
+    check_out_accuracy_m DECIMAL(8, 2) NULL,
+    check_in_captured_at DATETIME NULL,
+    check_out_captured_at DATETIME NULL,
+    date DATE NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_date (date),
+    INDEX idx_employee (employee_name),
+    INDEX idx_date_employee (date, employee_name),
+    UNIQUE KEY uq_attendance_employee_date (employee_id, date),
+    INDEX idx_attendance_employee_checkout (employee_id, check_out_time),
+    CONSTRAINT fk_attendance_employee
+      FOREIGN KEY (employee_id) REFERENCES employees (id)
+      ON DELETE RESTRICT
+      ON UPDATE CASCADE,
+    CONSTRAINT chk_attendance_check_in_lat
+      CHECK (check_in_lat IS NULL OR (check_in_lat BETWEEN -90 AND 90)),
+    CONSTRAINT chk_attendance_check_in_lng
+      CHECK (check_in_lng IS NULL OR (check_in_lng BETWEEN -180 AND 180)),
+    CONSTRAINT chk_attendance_check_out_lat
+      CHECK (check_out_lat IS NULL OR (check_out_lat BETWEEN -90 AND 90)),
+    CONSTRAINT chk_attendance_check_out_lng
+      CHECK (check_out_lng IS NULL OR (check_out_lng BETWEEN -180 AND 180)),
+    CONSTRAINT chk_attendance_check_in_accuracy
+      CHECK (check_in_accuracy_m IS NULL OR check_in_accuracy_m >= 0),
+    CONSTRAINT chk_attendance_check_out_accuracy
+      CHECK (check_out_accuracy_m IS NULL OR check_out_accuracy_m >= 0),
+    CONSTRAINT chk_attendance_check_out_after_check_in
+      CHECK (check_out_time IS NULL OR check_out_time > check_in_time)
   );
 
 CREATE TABLE
@@ -36,9 +74,38 @@ CREATE TABLE
     id INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(100) UNIQUE NOT NULL,
     password VARCHAR(255) NOT NULL,
-    token VARCHAR(64) NULL,
-    token_expiry DATETIME NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  );
+
+CREATE TABLE
+  IF NOT EXISTS admin_sessions (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    admin_id INT NOT NULL,
+    token_hash CHAR(64) NOT NULL,
+    csrf_token CHAR(64) NOT NULL,
+    created_at DATETIME NOT NULL,
+    last_seen_at DATETIME NOT NULL,
+    expires_at DATETIME NOT NULL,
+    revoked_at DATETIME NULL,
+    ip_address VARCHAR(45) NULL,
+    user_agent VARCHAR(255) NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_admin_sessions_token_hash (token_hash),
+    INDEX idx_admin_sessions_admin (admin_id),
+    INDEX idx_admin_sessions_expiry (expires_at),
+    CONSTRAINT fk_admin_sessions_admin
+      FOREIGN KEY (admin_id) REFERENCES admin_users (id)
+      ON DELETE CASCADE
+      ON UPDATE CASCADE
+  );
+
+CREATE TABLE
+  IF NOT EXISTS rate_limits (
+    scope VARCHAR(32) NOT NULL,
+    identifier_hash CHAR(64) NOT NULL,
+    attempts INT UNSIGNED NOT NULL DEFAULT 0,
+    window_started_at DATETIME NOT NULL,
+    PRIMARY KEY (scope, identifier_hash)
   );
 
 -- Create the first admin user with your own strong password after importing this schema:

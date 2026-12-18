@@ -1,51 +1,27 @@
 <?php
+
+declare(strict_types=1);
+
 require_once __DIR__ . '/../../config/auth.php';
-verifyAdminToken();
 
-use App\Utils\Validator;
+use App\Services\AttendanceService;
+use App\Utils\Request;
+use App\Utils\Response;
 
-if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-  http_response_code(405);
-  echo json_encode(['success' => false, 'message' => 'Method not allowed']);
-  exit();
-}
+start_api_request();
+Request::requireMethod('GET');
 
-$startDate = isset($_GET['start_date']) ? Validator::sanitizeString($_GET['start_date']) : null;
-$endDate = isset($_GET['end_date']) ? Validator::sanitizeString($_GET['end_date']) : null;
-$employeeName = isset($_GET['employee_name']) ? Validator::sanitizeString($_GET['employee_name']) : null;
+require_admin_session();
+
+$filters = [
+    'start_date' => Request::queryString('start_date', 10),
+    'end_date' => Request::queryString('end_date', 10),
+    'employee_name' => Request::queryString('employee_name', 255),
+    'employee_id' => Request::queryInt('employee_id', 1),
+];
 
 $database = new Database();
-$db = $database->getConnection();
+$service = AttendanceService::fromEnvironment($database->getConnection());
+$records = $service->queryRecords($filters);
 
-$query = "SELECT * FROM attendance WHERE 1=1";
-
-if ($startDate && $endDate) {
-  $query .= " AND date BETWEEN :start_date AND :end_date";
-}
-
-if ($employeeName) {
-  $query .= " AND employee_name LIKE :employee_name";
-}
-
-$query .= " ORDER BY date DESC, check_in_time DESC";
-
-$stmt = $db->prepare($query);
-
-if ($startDate && $endDate) {
-  $stmt->bindParam(':start_date', $startDate);
-  $stmt->bindParam(':end_date', $endDate);
-}
-
-if ($employeeName) {
-  $searchTerm = "%{$employeeName}%";
-  $stmt->bindParam(':employee_name', $searchTerm);
-}
-
-$stmt->execute();
-$records = $stmt->fetchAll();
-
-echo json_encode([
-  'success' => true,
-  'count' => count($records),
-  'data' => $records
-]);
+Response::success($records, '', 200, ['count' => count($records)]);

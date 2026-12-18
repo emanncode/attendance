@@ -1,47 +1,20 @@
 <?php
+
+declare(strict_types=1);
+
 require_once __DIR__ . '/../../config/auth.php';
-verifyAdminToken();
 
-if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-    http_response_code(405);
-    echo json_encode(['success' => false, 'message' => 'Method not allowed']);
-    exit();
-}
+use App\Services\EmployeeService;
+use App\Utils\Request;
+use App\Utils\Response;
 
-try {
-    $database = new Database();
-    $db = $database->getConnection();
+start_api_request();
+Request::requireMethod('GET');
 
-    // Create employees table if not exists
-    $createTable = "CREATE TABLE IF NOT EXISTS employees (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        employee_name VARCHAR(255) NOT NULL,
-        designation VARCHAR(255) NOT NULL,
-        email VARCHAR(255),
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UNIQUE KEY unique_employee_designation (employee_name, designation)
-    )";
-    $db->exec($createTable);
+require_admin_session();
 
-    // Get from employees table (master list)
-    $query = "SELECT employee_name, designation, email 
-              FROM employees 
-              ORDER BY employee_name ASC";
+$database = new Database();
+$service = new EmployeeService($database->getConnection());
+$employees = $service->listAdmin();
 
-    $stmt = $db->prepare($query);
-    $stmt->execute();
-    $employees = $stmt->fetchAll();
-
-    echo json_encode([
-        'success' => true,
-        'message' => 'Employees fetched successfully',
-        'data' => $employees
-    ]);
-} catch (Exception $e) {
-    http_response_code(500);
-    echo json_encode([
-        'success' => false,
-        'message' => 'Database error: ' . $e->getMessage()
-    ]);
-}
-?>
+Response::success($employees, '', 200, ['count' => count($employees)]);

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   BarChart,
   Bar,
@@ -11,6 +11,17 @@ import {
 } from "recharts";
 import { Button } from "./ui/button";
 import type { AttendanceRecord } from "@/services/api";
+import {
+  getLagosDate,
+  getLagosHourMinute,
+  getMonthKeyParts,
+  getMonthLabel,
+  getWeekdayLabel,
+  isEarlyDeparture,
+  isLateArrival,
+  parseServerDateTime,
+  shiftDateString,
+} from "@/lib/datetime";
 
 type TimeRange = "day" | "week" | "month" | "year";
 
@@ -18,156 +29,104 @@ interface AttendanceChartProps {
   records: AttendanceRecord[];
 }
 
+interface ChartPoint {
+  date: string;
+  present: number;
+  late: number;
+  early: number;
+}
+
 export default function AttendanceChart({ records }: AttendanceChartProps) {
   const [timeRange, setTimeRange] = useState<TimeRange>("week");
 
-  const chartData = useMemo(() => {
+  const chartData = useMemo<ChartPoint[]>(() => {
     const now = new Date();
+    const todayLagos = getLagosDate(now);
+    const data: ChartPoint[] = [];
 
-    const getLagosDateStr = (date: Date) => {
-      return new Intl.DateTimeFormat("en-CA", {
-        timeZone: "Africa/Lagos",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(date);
-    };
-
-    const currentLagosDate = getLagosDateStr(now);
-
-    const data: {
-      date: string;
-      present: number;
-      late: number;
-      early: number;
-    }[] = [];
-
-    // Helper to parse server date (local) to local date object
-    const parseDate = (dateStr: string | null) => {
-      if (!dateStr) return null;
-      const isoStr = dateStr.includes(" ")
-        ? dateStr.replace(" ", "T")
-        : dateStr;
-      return new Date(isoStr);
-    };
-
-    const isLate = (d: Date) => {
-      const hours = d.getHours();
-      const minutes = d.getMinutes();
-      return hours > 10 || (hours === 10 && minutes > 30);
-    };
-
-    const isEarly = (d: string) => {
-      const timePart = d.includes(" ") ? d.split(" ")[1] : d;
-      return timePart < "17:00:00";
+    const summarize = (
+      matches: (record: AttendanceRecord) => boolean,
+    ): Omit<ChartPoint, "date"> => {
+      const matching = records.filter(matches);
+      return {
+        present: matching.length,
+        late: matching.filter((record) =>
+          isLateArrival(record.check_in_time),
+        ).length,
+        early: matching.filter((record) =>
+          isEarlyDeparture(record.check_out_time, record.date),
+        ).length,
+      };
     };
 
     if (timeRange === "day") {
-      // Last 24 hours by hour
-      for (let i = 23; i >= 0; i--) {
-        const hour = new Date(now);
-        hour.setHours(now.getHours() - i, 0, 0, 0);
-        const hourStr = hour.getHours().toString().padStart(2, "0") + ":00";
+      const lagosNow = getLagosHourMinute(now);
+      const baseHourMs = Date.UTC(
+        lagosNow.year,
+        lagosNow.month - 1,
+        lagosNow.day,
+        lagosNow.hour,
+        0,
+        0,
+      );
 
-        const hourRecords = records.filter((r) => {
-          const checkIn = parseDate(r.check_in_time);
-          if (!checkIn) return false;
-          return (
-            checkIn.getHours() === hour.getHours() &&
-            r.date === currentLagosDate
-          );
+      for (let i = 23; i >= 0; i -= 1) {
+        const bucket = new Date(baseHourMs - i * 60 * 60 * 1000);
+        const targetDate = `${bucket.getUTCFullYear()}-${String(
+          bucket.getUTCMonth() + 1,
+        ).padStart(2, "0")}-${String(bucket.getUTCDate()).padStart(2, "0")}`;
+        const targetHour = bucket.getUTCHours();
+        const hourLabel = `${String(targetHour).padStart(2, "0")}:00`;
+
+        const counts = summarize((record) => {
+          if (record.date !== targetDate) return false;
+          const checkIn = parseServerDateTime(record.check_in_time);
+          return checkIn !== null && checkIn.hours === targetHour;
         });
 
-        data.push({
-          date: hourStr,
-          present: hourRecords.length,
-          late: hourRecords.filter((r) => {
-            const d = parseDate(r.check_in_time);
-            return d ? isLate(d) : false;
-          }).length,
-          early: hourRecords.filter((r) => {
-            return r.check_out_time ? isEarly(r.check_out_time) : false;
-          }).length,
-        });
+        data.push({ date: hourLabel, ...counts });
       }
     } else if (timeRange === "week") {
-      // Last 7 days
-      for (let i = 6; i >= 0; i--) {
-        const day = new Date(now);
-        day.setDate(now.getDate() - i);
-        const dateStr = day.toLocaleDateString("en-US", { weekday: "short" });
-        const lagosDate = getLagosDateStr(day);
-
-        const dayRecords = records.filter((r) => r.date === lagosDate);
-
-        data.push({
-          date: dateStr,
-          present: dayRecords.length,
-          late: dayRecords.filter((r) => {
-            const d = parseDate(r.check_in_time);
-            return d ? isLate(d) : false;
-          }).length,
-          early: dayRecords.filter((r) => {
-            return r.check_out_time ? isEarly(r.check_out_time) : false;
-          }).length,
-        });
+      for (let i = 6; i >= 0; i -= 1) {
+        const targetDate = shiftDateString(todayLagos, { days: -i });
+        const counts = summarize((record) => record.date === targetDate);
+        data.push({ date: getWeekdayLabel(targetDate), ...counts });
       }
     } else if (timeRange === "month") {
-      // Last 30 days grouped by week
-      for (let i = 3; i >= 0; i--) {
-        const weekStart = new Date(now);
-        weekStart.setDate(now.getDate() - (i * 7 + 6));
-        const weekEnd = new Date(now);
-        weekEnd.setDate(now.getDate() - i * 7);
-
-        const weekRecords = records.filter((r) => {
-          const recordDate = new Date(r.date);
-          return recordDate >= weekStart && recordDate <= weekEnd;
-        });
-
-        data.push({
-          date: `Week ${4 - i}`,
-          present: weekRecords.length,
-          late: weekRecords.filter((r) => {
-            const d = parseDate(r.check_in_time);
-            return d ? isLate(d) : false;
-          }).length,
-          early: weekRecords.filter((r) => {
-            return r.check_out_time ? isEarly(r.check_out_time) : false;
-          }).length,
-        });
+      for (let i = 3; i >= 0; i -= 1) {
+        const weekEnd = shiftDateString(todayLagos, { days: -i * 7 });
+        const weekStart = shiftDateString(weekEnd, { days: -6 });
+        const counts = summarize(
+          (record) => record.date >= weekStart && record.date <= weekEnd,
+        );
+        data.push({ date: `Week ${4 - i}`, ...counts });
       }
-    } else if (timeRange === "year") {
-      // Last 12 months
-      for (let i = 11; i >= 0; i--) {
-        const month = new Date(now);
-        month.setMonth(now.getMonth() - i);
-        const monthStr = month.toLocaleDateString("en-US", { month: "short" });
-
-        const monthRecords = records.filter((r) => {
-          const recordDate = new Date(r.date);
-          return (
-            recordDate.getMonth() === month.getMonth() &&
-            recordDate.getFullYear() === month.getFullYear()
-          );
-        });
-
+    } else {
+      const current = getMonthKeyParts(now);
+      for (let i = 11; i >= 0; i -= 1) {
+        const totalMonths = current.year * 12 + (current.month - 1) - i;
+        const targetYear = Math.floor(totalMonths / 12);
+        const targetMonth = totalMonths - targetYear * 12;
+        const monthKey = `${targetYear}-${String(targetMonth + 1).padStart(
+          2,
+          "0",
+        )}`;
+        const counts = summarize(
+          (record) => record.date.slice(0, 7) === monthKey,
+        );
         data.push({
-          date: monthStr,
-          present: monthRecords.length,
-          late: monthRecords.filter((r) => {
-            const d = parseDate(r.check_in_time);
-            return d ? isLate(d) : false;
-          }).length,
-          early: monthRecords.filter((r) => {
-            return r.check_out_time ? isEarly(r.check_out_time) : false;
-          }).length,
+          date: getMonthLabel(targetYear, targetMonth),
+          ...counts,
         });
       }
     }
 
     return data;
   }, [records, timeRange]);
+
+  const totalPresent = chartData.reduce((sum, point) => sum + point.present, 0);
+  const totalLate = chartData.reduce((sum, point) => sum + point.late, 0);
+  const totalEarly = chartData.reduce((sum, point) => sum + point.early, 0);
 
   return (
     <div className="relative overflow-hidden bg-white/75 backdrop-blur-2xl rounded-4xl border border-white/60 shadow-[0_20px_60px_rgba(15,23,42,0.08)] p-8">
@@ -192,12 +151,18 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
             Track attendance patterns over time
           </p>
         </div>
-        <div className="flex gap-2">
+        <div
+          className="flex gap-2 flex-wrap"
+          role="group"
+          aria-label="Chart time range"
+        >
           {(["day", "week", "month", "year"] as TimeRange[]).map((range) => (
             <Button
               key={range}
+              type="button"
               variant={timeRange === range ? "default" : "outline"}
               size="sm"
+              aria-pressed={timeRange === range}
               onClick={() => setTimeRange(range)}
               className={`capitalize px-4 transition-all duration-300  ${
                 timeRange === range
@@ -211,85 +176,90 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
         </div>
       </div>
 
-      <ResponsiveContainer width="100%" height={320}>
-        <BarChart data={chartData}>
-          <defs>
-            <linearGradient id="presentGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#10b981" stopOpacity={1} />
-              <stop offset="100%" stopColor="#059669" stopOpacity={0.9} />
-            </linearGradient>
+      <div
+        role="img"
+        aria-label={`Attendance overview chart for the selected ${timeRange} range`}
+      >
+        <ResponsiveContainer width="100%" height={320}>
+          <BarChart data={chartData}>
+            <defs>
+              <linearGradient id="presentGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#10b981" stopOpacity={1} />
+                <stop offset="100%" stopColor="#059669" stopOpacity={0.9} />
+              </linearGradient>
 
-            <linearGradient id="lateGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#f59e0b" stopOpacity={1} />
-              <stop offset="100%" stopColor="#d97706" stopOpacity={0.9} />
-            </linearGradient>
+              <linearGradient id="lateGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#f59e0b" stopOpacity={1} />
+                <stop offset="100%" stopColor="#d97706" stopOpacity={0.9} />
+              </linearGradient>
 
-            <linearGradient id="earlyGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#a855f7" stopOpacity={1} />
-              <stop offset="100%" stopColor="#7e22ce" stopOpacity={0.9} />
-            </linearGradient>
-          </defs>
+              <linearGradient id="earlyGradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#a855f7" stopOpacity={1} />
+                <stop offset="100%" stopColor="#7e22ce" stopOpacity={0.9} />
+              </linearGradient>
+            </defs>
 
-          <CartesianGrid
-            strokeDasharray="4 6"
-            stroke="rgba(148,163,184,0.18)"
-          />
+            <CartesianGrid
+              strokeDasharray="4 6"
+              stroke="rgba(148,163,184,0.18)"
+            />
 
-          <XAxis
-            dataKey="date"
-            stroke="#64748b"
-            fontSize={12}
-            tickLine={false}
-          />
+            <XAxis
+              dataKey="date"
+              stroke="#64748b"
+              fontSize={12}
+              tickLine={false}
+            />
 
-          <YAxis stroke="#64748b" fontSize={12} tickLine={false} />
+            <YAxis stroke="#64748b" fontSize={12} tickLine={false} />
 
-          <Tooltip
-            cursor={{
-              fill: "rgba(255,107,0,0.04)",
-              radius: 12,
-            }}
-            contentStyle={{
-              backgroundColor: "rgba(255, 255, 255, 0.95)",
-              border: "1px solid #e2e8f0",
-              borderRadius: "18px",
-              padding: "12px",
-            }}
-          />
+            <Tooltip
+              cursor={{
+                fill: "rgba(255,107,0,0.04)",
+                radius: 12,
+              }}
+              contentStyle={{
+                backgroundColor: "rgba(255, 255, 255, 0.95)",
+                border: "1px solid #e2e8f0",
+                borderRadius: "18px",
+                padding: "12px",
+              }}
+            />
 
-          <Legend
-            wrapperStyle={{
-              paddingTop: "30px",
-              fontSize: "13px",
-            }}
-            iconType="plainline"
-          />
+            <Legend
+              wrapperStyle={{
+                paddingTop: "30px",
+                fontSize: "13px",
+              }}
+              iconType="plainline"
+            />
 
-          <Bar
-            animationDuration={1200}
-            dataKey="present"
-            fill="url(#presentGradient)"
-            name="Present"
-            radius={[8, 8, 0, 0]}
-          />
+            <Bar
+              animationDuration={1200}
+              dataKey="present"
+              fill="url(#presentGradient)"
+              name="Present"
+              radius={[8, 8, 0, 0]}
+            />
 
-          <Bar
-            animationDuration={1200}
-            dataKey="late"
-            fill="url(#lateGradient)"
-            name="Late"
-            radius={[8, 8, 0, 0]}
-          />
+            <Bar
+              animationDuration={1200}
+              dataKey="late"
+              fill="url(#lateGradient)"
+              name="Late"
+              radius={[8, 8, 0, 0]}
+            />
 
-          <Bar
-            animationDuration={1200}
-            dataKey="early"
-            fill="url(#earlyGradient)"
-            name="Early Departure"
-            radius={[8, 8, 0, 0]}
-          />
-        </BarChart>
-      </ResponsiveContainer>
+            <Bar
+              animationDuration={1200}
+              dataKey="early"
+              fill="url(#earlyGradient)"
+              name="Early Departure"
+              radius={[8, 8, 0, 0]}
+            />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
 
       {/* Analytics Summary Strip */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
@@ -297,9 +267,8 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
           <div className="text-xs font-medium text-emerald-700 mb-1">
             Present
           </div>
-
           <div className="text-2xl font-bold text-emerald-900">
-            {chartData.reduce((a, b) => a + b.present, 0)}
+            {totalPresent}
           </div>
         </div>
 
@@ -307,20 +276,14 @@ export default function AttendanceChart({ records }: AttendanceChartProps) {
           <div className="text-xs font-medium text-amber-700 mb-1">
             Late Arrivals
           </div>
-
-          <div className="text-2xl font-bold text-amber-900">
-            {chartData.reduce((a, b) => a + b.late, 0)}
-          </div>
+          <div className="text-2xl font-bold text-amber-900">{totalLate}</div>
         </div>
 
         <div className="rounded-2xl bg-violet-50 border border-violet-100 p-4">
           <div className="text-xs font-medium text-violet-700 mb-1">
             Early Departure
           </div>
-
-          <div className="text-2xl font-bold text-violet-900">
-            {chartData.reduce((a, b) => a + b.early, 0)}
-          </div>
+          <div className="text-2xl font-bold text-violet-900">{totalEarly}</div>
         </div>
       </div>
     </div>

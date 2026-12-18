@@ -1,47 +1,26 @@
 <?php
-require_once __DIR__ . '/../config/cors.php';
-require_once __DIR__ . '/../config/database.php';
 
-if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
-    http_response_code(405);
-    echo json_encode(['success' => false, 'message' => 'Method not allowed']);
-    exit();
-}
+declare(strict_types=1);
 
-try {
-    $database = new Database();
-    $db = $database->getConnection();
+require_once __DIR__ . '/../bootstrap.php';
 
-    // Create employees table if not exists (to avoid errors on first run)
-    $createTable = "CREATE TABLE IF NOT EXISTS employees (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        employee_name VARCHAR(255) NOT NULL,
-        designation VARCHAR(255) NOT NULL,
-        email VARCHAR(255),
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        UNIQUE KEY unique_employee_designation (employee_name, designation)
-    )";
-    $db->exec($createTable);
+use App\Services\EmployeeService;
+use App\Utils\ApiException;
+use App\Utils\Request;
+use App\Utils\Response;
 
-    // Get from employees table (master list)
-    $query = "SELECT employee_name, designation, email 
-              FROM employees 
-              ORDER BY employee_name ASC";
+start_api_request();
+Request::requireMethod('GET');
 
-    $stmt = $db->prepare($query);
-    $stmt->execute();
-    $employees = $stmt->fetchAll();
-
-    echo json_encode([
-        'success' => true,
-        'message' => 'Employees fetched successfully',
-        'data' => $employees
-    ]);
-} catch (Exception $e) {
-    http_response_code(500);
-    echo json_encode([
-        'success' => false,
-        'message' => 'Database error: ' . $e->getMessage()
+$query = Request::queryString('q', 100);
+if ($query === null) {
+    throw new ApiException(400, 'Search query must be between 2 and 100 characters', [
+        'errors' => ['q' => 'Search query must be between 2 and 100 characters'],
     ]);
 }
-?>
+
+$database = new Database();
+$service = new EmployeeService($database->getConnection());
+$employees = $service->searchPublic($query);
+
+Response::success($employees, '', 200, ['count' => count($employees)]);

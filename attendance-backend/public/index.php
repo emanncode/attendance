@@ -1,56 +1,65 @@
 <?php
+
+declare(strict_types=1);
+
 /**
- * Central Entry Point & Router
+ * Central API front controller.
+ *
+ * Only explicitly listed routes are dispatched. In particular, request paths
+ * are never concatenated into filesystem paths.
  */
 
-// Load environment and config
-require_once __DIR__ . '/../src/config/database.php';
-require_once __DIR__ . '/../src/config/cors.php';
-require_once __DIR__ . '/../src/Utils/Validator.php';
+require_once __DIR__ . '/../src/bootstrap.php';
 
-use App\Utils\Validator;
+use App\Utils\Response;
 
-// Get the request URI and clean it
-$requestUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-$requestUri = trim($requestUri, '/');
+start_api_request();
 
-// Basic routing mapping
-// This allows us to keep the internal file structure private
+$requestUri = $_SERVER['REQUEST_URI'] ?? '/';
+$path = parse_url(is_string($requestUri) ? $requestUri : '/', PHP_URL_PATH);
+if (!is_string($path)) {
+    Response::error(400, 'Invalid request path');
+}
+
+$route = trim($path, '/');
+
 $routes = [
+    // Public attendance endpoints
+    'get-employees.php' => 'api/get-employees.php',
     'check-in.php' => 'api/check-in.php',
     'check-out.php' => 'api/check-out.php',
-    'get-employees.php' => 'api/get-employees.php',
+
+    // Authenticated attendance history
     'get-records.php' => 'api/get-records.php',
-    
-    // Admin routes
+
+    // Admin session lifecycle
     'admin/login.php' => 'api/admin/login.php',
+    'admin/session.php' => 'api/admin/session.php',
+    'admin/logout.php' => 'api/admin/logout.php',
+
+    // Authenticated admin endpoints
     'admin/add-employee.php' => 'api/admin/add-employee.php',
     'admin/delete-employee.php' => 'api/admin/delete-employee.php',
-    'admin/get-all-records.php' => 'api/admin/get-all-records.php',
-    'admin/get-employees.php' => 'api/admin/get-employees.php',
+    'admin/set-employee-pin.php' => 'api/admin/set-employee-pin.php',
     'admin/import-employees.php' => 'api/admin/import-employees.php',
-    'admin/export.php' => 'api/admin/export.php',
+    'admin/get-employees.php' => 'api/admin/get-employees.php',
+    'admin/employees.php' => 'api/admin/employees.php',
+    'admin/get-all-records.php' => 'api/admin/get-all-records.php',
     'admin/create-record.php' => 'api/admin/create-record.php',
-    'admin/delete-record.php' => 'api/admin/delete-record.php',
     'admin/update-record.php' => 'api/admin/update-record.php',
+    'admin/delete-record.php' => 'api/admin/delete-record.php',
+    'admin/export.php' => 'api/admin/export.php',
     'admin/send-daily-summary.php' => 'api/admin/send-daily-summary.php',
 ];
 
-if (array_key_exists($requestUri, $routes)) {
-    $targetFile = __DIR__ . '/../src/' . $routes[$requestUri];
-    if (file_exists($targetFile)) {
-        require_once $targetFile;
-        exit();
-    }
+if (!array_key_exists($route, $routes)) {
+    Response::error(404, 'Endpoint not found');
 }
 
-// Fallback for direct matches (e.g. if the URI already matches the path)
-$targetFile = __DIR__ . '/../src/api/' . $requestUri;
-if (file_exists($targetFile) && is_file($targetFile)) {
-    require_once $targetFile;
-    exit();
+$targetFile = __DIR__ . '/../src/' . $routes[$route];
+if (!is_file($targetFile)) {
+    error_log('Mapped API endpoint file is missing: ' . $targetFile);
+    Response::error(500, 'Internal server error occurred.');
 }
 
-// 404 Not Found
-http_response_code(404);
-echo json_encode(['success' => false, 'message' => 'Endpoint not found']);
+require_once $targetFile;

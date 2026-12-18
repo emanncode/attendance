@@ -1,4 +1,9 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^(.*)$ public/index.php [L]
+    RewriteRule ^(.*)$ public/index.php [L,QSA]
 </IfModule>
+
+# Sensitive dotfiles such as .env must never be served directly.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
