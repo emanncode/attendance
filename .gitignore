@@ -1,0 +1,16 @@
+# Local dependencies and build output
+**/node_modules/
+**/vendor/
+**/dist/
+
+# Local environment and secrets
+.env
+**/.env
+.env.*
+**/.env.*
+!**/.env.example
+
+# Local editor/OS files
+.DS_Store
+.idea/
+.vscode/
