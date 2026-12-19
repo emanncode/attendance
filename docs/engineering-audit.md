@@ -35,7 +35,8 @@ This audit separates source inspection, automated checks, synthetic load measure
 ### Performance and loading
 
 - The audit found dashboard attendance polling every 10 seconds (six scheduled full queries per minute per open dashboard), plus debounced queries when filters change. Quick-filter changes previously caused an immediate request and a second debounced request; the duplicate immediate request is removed.
-- Added an ephemeral MySQL measurement script for 20,000 attendance rows and 1,000 employees. It measures the full dashboard query and JSON/gzip size, a seven-day date query and its index plan, employee listing response/time, and CSV size/time. **Measured values and index plan are pending CI execution.**
+- Added an ephemeral MySQL measurement script for 20,000 attendance rows spread across one year and 1,000 employees. In the GitHub Actions MySQL run, the unfiltered dashboard query had a 60.2 ms median over three samples and returned 9,407,483 JSON bytes (208,230 bytes when gzip-compressed in the measurement script). The seven-day query returned 385 rows in 2.0 ms using the existing `idx_date` index; MySQL estimated 385 rows and reported index condition plus filesort. The employee list returned 167,929 JSON bytes in 1.6 ms. CSV serialization took 33.9 ms and produced 2,188,991 bytes.
+- These are synthetic CI measurements, not production latency or end-to-end HTTP transfer measurements. The gzip figure is computed in-process, not observed from a deployed web server. The one-year distribution makes the date-range check selective; other row distributions can lead MySQL to choose a table scan. The existing date index is effective for this selective range, so no index migration was added. Pagination remains deferred: 20,000-row full dashboard query latency was modest in this fixture, while pagination would change the complete-record totals/charts and CSV semantics. Recheck with representative deployment data before imposing a pagination contract.
 - Before splitting, the production build emitted one 912 kB JavaScript chunk (about 278 kB gzip). The current production build emits a 295.24 kB shared entry chunk (97.05 kB gzip), with the dashboard in its own 403.84 kB route chunk (116.26 kB gzip); employee, login, and public home routes also have separate chunks. This reduces initial-route JavaScript by about 68% raw and 65% gzip, while the administrator route loads its additional code when visited.
 - Pagination is not added pending synthetic timing/size evidence and consideration of dashboard totals/charts that currently operate on the complete filtered record set.
 
@@ -70,7 +71,7 @@ This audit separates source inspection, automated checks, synthetic load measure
 | Frontend ESLint | Passed locally |
 | Backend PHPUnit | 9 tests, 15 assertions passed locally |
 | Backend PHP syntax | Source and integration scripts passed locally |
-| Fresh/legacy migration integration | Pending phase-two GitHub Actions |
-| MySQL attendance, employee audit, session/CSRF and concurrency integrations | Pending phase-two GitHub Actions |
-| Synthetic dataset performance measurements | Pending phase-two GitHub Actions |
-| Full frontend/backend CI | Pending phase-two GitHub Actions |
+| Fresh/legacy migration integration | Passed in [GitHub Actions run 50497576637](https://github.com/emanncode/attendance/actions/runs/50497576637); fresh schema and migrations 001–003 verified, including preservation of two synthetic legacy attendance rows |
+| MySQL attendance, employee audit, session/CSRF and concurrency integrations | Passed in the same run against ephemeral MySQL; overnight flow, eight concurrent submissions, employee lifecycle/PIN/import transactions and privacy, attendance audit, login/session/CSRF and rate-limit checks all passed |
+| Synthetic dataset performance measurements | Passed in the same run; 20,000 attendance rows / 1,000 employees; figures and limitations recorded above |
+| Full frontend/backend CI | Passed in the same run: frontend `npm ci`, `npm audit`, Vitest (28 tests), production build and ESLint; backend PHPUnit (9 tests / 15 assertions), syntax checks, migration and database-backed integrations |
