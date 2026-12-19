@@ -108,6 +108,27 @@ CREATE TABLE
     PRIMARY KEY (scope, identifier_hash)
   );
 
+CREATE TABLE
+  IF NOT EXISTS attendance_audit_log (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    attendance_id INT NOT NULL,
+    admin_id INT NOT NULL,
+    operation VARCHAR(16) NOT NULL,
+    changed_at DATETIME NOT NULL,
+    reason VARCHAR(1000) NULL,
+    before_values JSON NULL,
+    after_values JSON NULL,
+    PRIMARY KEY (id),
+    INDEX idx_attendance_audit_record (attendance_id, changed_at, id),
+    INDEX idx_attendance_audit_admin (admin_id, changed_at),
+    CONSTRAINT fk_attendance_audit_admin
+      FOREIGN KEY (admin_id) REFERENCES admin_users (id)
+      ON DELETE RESTRICT
+      ON UPDATE CASCADE,
+    CONSTRAINT chk_attendance_audit_operation
+      CHECK (operation IN ('created', 'updated', 'deleted'))
+  );
+
 -- Create the first admin user with your own strong password after importing this schema:
 --   php -r "echo password_hash('your_strong_password', PASSWORD_DEFAULT), PHP_EOL;"
 --   INSERT INTO admin_users (username, password) VALUES ('admin', '<paste_generated_hash>');

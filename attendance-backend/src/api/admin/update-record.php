@@ -11,11 +11,11 @@ use App\Utils\Response;
 start_api_request();
 Request::requireMethod('PUT');
 
-require_admin_session();
+$session = require_admin_session();
 
 $data = Request::json(32768);
 $database = new Database();
 $service = AttendanceService::fromEnvironment($database->getConnection());
-$result = $service->updateRecord($data);
+$result = $service->updateRecord($data, $session['admin_id']);
 
 Response::success($result, 'Record updated successfully');

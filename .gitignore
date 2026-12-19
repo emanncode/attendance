@@ -2,6 +2,7 @@
 **/node_modules/
 **/vendor/
 **/dist/
+**/.phpunit.cache/
 
 # Local environment and secrets
 .env

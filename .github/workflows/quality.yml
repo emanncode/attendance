@@ -1,0 +1,98 @@
+name: Quality checks
+
+on:
+  pull_request:
+  push:
+    branches: [main, codex/ec-124-hardening]
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: attendance-system
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: attendance-system/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run lint
+
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0.36
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, pdo_mysql
+          coverage: none
+      - uses: actions/cache@v4
+        with:
+          path: attendance-backend/vendor
+          key: ${{ runner.os }}-php-${{ hashFiles('attendance-backend/composer.lock') }}
+          restore-keys: ${{ runner.os }}-php-
+      - name: Install PHP dependencies
+        working-directory: attendance-backend
+        run: composer install --no-interaction --prefer-dist
+      - name: Run backend unit tests and syntax checks
+        working-directory: attendance-backend
+        run: |
+          composer test
+          composer check:syntax
+      - name: Verify fresh schema and legacy migration
+        working-directory: attendance-backend
+        env:
+          GITHUB_ACTIONS: "true"
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: 3306
+          MYSQL_USER: root
+          MYSQL_PASSWORD: root
+        run: bash tests/integration/migration-smoke.sh
+      - name: Verify database-backed rate limiting
+        working-directory: attendance-backend
+        env:
+          GITHUB_ACTIONS: "true"
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: 3306
+          MYSQL_USER: root
+          MYSQL_PASSWORD: root
+        run: php tests/integration/rate-limiter-smoke.php
+      - name: Verify concurrent rate-limit enforcement
+        working-directory: attendance-backend
+        env:
+          GITHUB_ACTIONS: "true"
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: 3306
+          MYSQL_USER: root
+          MYSQL_PASSWORD: root
+        run: php tests/integration/rate-limiter-concurrency-smoke.php
+      - name: Verify attendance audit transactions
+        working-directory: attendance-backend
+        env:
+          GITHUB_ACTIONS: "true"
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: 3306
+          MYSQL_USER: root
+          MYSQL_PASSWORD: root
+        run: php tests/integration/attendance-audit-smoke.php

@@ -175,6 +175,8 @@ export default function AttendanceForm({ mode }: AttendanceFormProps) {
     }
   };
 
+  // React Hook Form reads its internal form ref when this submit callback runs.
+  // eslint-disable-next-line react-hooks/refs
   const submitHandler = handleSubmit(onValid, onInvalid);
 
   const handleGetLocation = async () => {

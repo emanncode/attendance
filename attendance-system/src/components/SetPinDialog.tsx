@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -55,13 +55,6 @@ export default function SetPinDialog({
     mode: "onSubmit",
   });
 
-  useEffect(() => {
-    if (open) {
-      reset({ pin: "" });
-      setServerError("");
-    }
-  }, [open, employee?.id, reset]);
-
   const closeDialog = () => {
     if (submittingRef.current) return;
     setServerError("");
@@ -102,6 +95,8 @@ export default function SetPinDialog({
     }
   };
 
+  // React Hook Form reads its internal form ref when this submit callback runs.
+  // eslint-disable-next-line react-hooks/refs
   const submitHandler = handleSubmit(onValid);
   const title = employee?.has_pin ? "Reset Employee PIN" : "Set Employee PIN";
 
@@ -112,6 +107,8 @@ export default function SetPinDialog({
         if (!nextOpen) {
           closeDialog();
         } else {
+          reset({ pin: "" });
+          setServerError("");
           onOpenChange(true);
         }
       }}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -76,18 +76,6 @@ export default function AddEmployeeDialog({
     mode: "onSubmit",
   });
 
-  useEffect(() => {
-    if (open) {
-      reset({
-        employee_name: "",
-        designation: "",
-        email: "",
-        pin: "",
-      });
-      setServerError("");
-    }
-  }, [open, reset]);
-
   const closeDialog = () => {
     if (submittingRef.current) return;
     setServerError("");
@@ -132,6 +120,8 @@ export default function AddEmployeeDialog({
     }
   };
 
+  // React Hook Form reads its internal form ref when this submit callback runs.
+  // eslint-disable-next-line react-hooks/refs
   const submitHandler = handleSubmit(onValid);
 
   return (
@@ -141,6 +131,8 @@ export default function AddEmployeeDialog({
         if (!nextOpen) {
           closeDialog();
         } else {
+          reset({ employee_name: "", designation: "", email: "", pin: "" });
+          setServerError("");
           onOpenChange(true);
         }
       }}

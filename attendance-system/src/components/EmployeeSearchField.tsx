@@ -55,31 +55,19 @@ export default function EmployeeSearchField({
     const trimmed = query.trim();
 
     if (selected && selected.employee_name === query) {
-      setResults([]);
-      setSearchError("");
-      setSearching(false);
-      setHasSearched(false);
-      setOpen(false);
       return;
     }
 
     if (trimmed.length < 2) {
       requestIdRef.current += 1;
-      setResults([]);
-      setSearchError("");
-      setSearching(false);
-      setHasSearched(false);
-      setOpen(false);
       return;
     }
 
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
-    setSearching(true);
-    setSearchError("");
-    setHasSearched(false);
 
     const timer = window.setTimeout(() => {
+      setSearching(true);
       searchEmployees(trimmed)
         .then((response) => {
           if (requestId !== requestIdRef.current) return;
@@ -147,6 +135,9 @@ export default function EmployeeSearchField({
       setHasSearched(false);
       setOpen(false);
     } else {
+      setResults([]);
+      setSearchError("");
+      setHasSearched(false);
       setOpen(true);
     }
   };

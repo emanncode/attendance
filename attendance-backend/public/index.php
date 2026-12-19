@@ -48,6 +48,7 @@ $routes = [
     'admin/create-record.php' => 'api/admin/create-record.php',
     'admin/update-record.php' => 'api/admin/update-record.php',
     'admin/delete-record.php' => 'api/admin/delete-record.php',
+    'admin/attendance-audit.php' => 'api/admin/attendance-audit.php',
     'admin/export.php' => 'api/admin/export.php',
     'admin/send-daily-summary.php' => 'api/admin/send-daily-summary.php',
 ];

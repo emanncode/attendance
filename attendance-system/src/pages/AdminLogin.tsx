@@ -68,6 +68,8 @@ export default function AdminLogin() {
     }
   };
 
+  // React Hook Form reads its internal form ref when this submit callback runs.
+  // eslint-disable-next-line react-hooks/refs
   const submitHandler = handleSubmit(onValid);
 
   return (

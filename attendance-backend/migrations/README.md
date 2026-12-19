@@ -7,12 +7,16 @@ Each migration targets its stated starting schema and is intended to be run
 
 - **New installation:** import `../database.sql`. Do not run migrations.
 - **Existing installation (legacy `database.sql`):** follow this runbook and
-  apply `001_security_hardening.sql`.
+  apply `001_security_hardening.sql`, then `002_attendance_audit_log.sql`.
 
 `001_security_hardening.sql` deliberately contains no `CREATE DATABASE` or
 `USE` statement. Select the target database on the command line, never rely on
 a default. It changes three existing tables, adds `admin_sessions` and
 `rate_limits`, and preserves every employee, attendance, and admin row.
+
+`002_attendance_audit_log.sql` adds the administrator attendance change history.
+It is separate so installations that already ran migration 001 can apply it
+without repeating that migration. Back up before each migration.
 
 ## What migration 001 changes
 
@@ -23,6 +27,17 @@ a default. It changes three existing tables, adds `admin_sessions` and
 | `admin_users` | Clear legacy plaintext `token` and `token_expiry` to `NULL`, then drop both columns. Admins must log in again. |
 | `admin_sessions` | New table, created empty. |
 | `rate_limits` | New table, created empty. |
+
+## What migration 002 changes
+
+It creates `attendance_audit_log`. Entries are written in the same database
+transaction as administrator-created, updated, or deleted attendance records.
+They retain the acting admin ID, operation, timestamp, optional reason, and
+before/after JSON containing only employee ID, date, and check-in/check-out
+times. Existing records are not backfilled; the audit starts when migration
+002 is applied. The foreign key preserves the admin identity referenced by an
+entry. This application-level append-only behavior is not tamper-proof against
+database administrators or direct database writes.
 
 Attendance rows whose `employee_name` + `designation` does not match an
 employee keep `employee_id = NULL`. This is intentional: the foreign key allows
@@ -172,7 +187,12 @@ expect admins to log in again.
 ```bash
 mysql -h 127.0.0.1 -u <user> -p attendance_db \
   < migrations/001_security_hardening.sql
+mysql -h 127.0.0.1 -u <user> -p attendance_db \
+  < migrations/002_attendance_audit_log.sql
 ```
+
+If migration 001 was already applied, run only migration 002 after taking a
+verified backup.
 
 If the preflight guard aborts, no schema changes were made. Fix the reported
 data condition and run the file again. The guard is a temporary stored

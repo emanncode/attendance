@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Loader2, Pencil, Trash2 } from "lucide-react";
@@ -87,7 +87,7 @@ export default function RecordActions({ record, onUpdate }: RecordActionsProps) 
     handleSubmit,
     reset,
     setValue,
-    watch,
+    control,
     formState: { errors },
   } = useForm<EditRecordValues>({
     resolver: zodResolver(editRecordSchema),
@@ -98,7 +98,7 @@ export default function RecordActions({ record, onUpdate }: RecordActionsProps) 
     mode: "onSubmit",
   });
 
-  const checkOutValue = watch("check_out_time");
+  const checkOutValue = useWatch({ control, name: "check_out_time" });
   const fieldBaseId = `record-${String(record.id)}`;
 
   const handleEditOpenChange = (open: boolean) => {
@@ -170,6 +170,8 @@ export default function RecordActions({ record, onUpdate }: RecordActionsProps) 
     }
   };
 
+  // React Hook Form reads its internal form ref when this submit callback runs.
+  // eslint-disable-next-line react-hooks/refs
   const submitEditHandler = handleSubmit(onValidEdit);
 
   const handleDelete = async () => {

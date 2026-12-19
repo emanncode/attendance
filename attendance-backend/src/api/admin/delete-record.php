@@ -11,11 +11,11 @@ use App\Utils\Response;
 start_api_request();
 Request::requireMethod('DELETE');
 
-require_admin_session();
+$session = require_admin_session();
 
 $data = Request::json(16384);
 $database = new Database();
 $service = AttendanceService::fromEnvironment($database->getConnection());
-$service->deleteRecord($data);
+$service->deleteRecord($data, $session['admin_id']);
 
 Response::success(null, 'Record deleted successfully');

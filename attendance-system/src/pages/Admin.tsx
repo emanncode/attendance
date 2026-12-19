@@ -1,9 +1,9 @@
 import { useEffect, useState, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
 import {
   getAllRecords,
   exportRecords,
-  getEmployees,
+  getAdminEmployees,
+  type AdminEmployee,
   type AttendanceRecord,
 } from "@/services/api";
 import { Button } from "@/components/ui/button";
@@ -25,9 +25,8 @@ import { Download, Search } from "lucide-react";
 import { format } from "date-fns";
 
 export default function Admin() {
-  const navigate = useNavigate();
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
-  const [employees, setEmployees] = useState<any[]>([]);
+  const [employees, setEmployees] = useState<AdminEmployee[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchName, setSearchName] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -50,19 +49,14 @@ export default function Admin() {
       }
     } catch (error) {
       console.error("Failed to fetch records:", error);
-      // If unauthorized, redirect to login
-      if ((error as any).response?.status === 401) {
-        localStorage.removeItem("admin_username");
-        navigate("/admin/login");
-      }
     } finally {
       setLoading(false);
     }
-  }, [startDate, endDate, searchName, navigate]);
+  }, [startDate, endDate, searchName]);
 
   const fetchEmployeesList = useCallback(async () => {
     try {
-      const response = await getEmployees();
+      const response = await getAdminEmployees();
       if (response.success && response.data) {
         setEmployees(response.data);
       }
@@ -72,14 +66,10 @@ export default function Admin() {
   }, []);
 
   useEffect(() => {
-    const adminUser = localStorage.getItem("admin_username");
-    if (!adminUser) {
-      navigate("/admin/login");
-    } else {
-      fetchRecords();
-      fetchEmployeesList();
-    }
-  }, [navigate, fetchRecords, fetchEmployeesList]);
+    // This mount effect intentionally starts the authenticated initial fetch.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void fetchEmployeesList();
+  }, [fetchEmployeesList]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -88,34 +78,6 @@ export default function Admin() {
 
     return () => clearTimeout(timer);
   }, [searchName, startDate, endDate, fetchRecords]);
-
-  useEffect(() => {
-    let lastActivity = Date.now();
-    const TIMEOUT = 30 * 60 * 1000; // 30 minutes
-
-    const resetTimer = () => {
-      lastActivity = Date.now();
-    };
-
-    const checkInactivity = setInterval(() => {
-      if (Date.now() - lastActivity > TIMEOUT) {
-        localStorage.removeItem("admin_username");
-        navigate("/admin/login");
-      }
-    }, 60000); // Check every minute
-
-    // Reset on user activity
-    window.addEventListener("mousemove", resetTimer);
-    window.addEventListener("keypress", resetTimer);
-    window.addEventListener("click", resetTimer);
-
-    return () => {
-      clearInterval(checkInactivity);
-      window.removeEventListener("mousemove", resetTimer);
-      window.removeEventListener("keypress", resetTimer);
-      window.removeEventListener("click", resetTimer);
-    };
-  }, [navigate]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -486,7 +448,10 @@ export default function Admin() {
 
         {/* Export & Add Buttons */}
         <div className="flex justify-between items-center my-8 gap-4">
-          <AddRecordDialog onSuccess={fetchRecords} />
+          <AddRecordDialog
+            employees={employees}
+            onSuccess={fetchRecords}
+          />
 
           <Button
             onClick={handleExport}

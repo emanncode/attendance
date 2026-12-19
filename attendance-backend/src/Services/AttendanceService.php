@@ -324,8 +324,9 @@ final class AttendanceService
      * @param array<string, mixed> $data
      * @return array<string, mixed>
      */
-    public function createRecord(array $data): array
+    public function createRecord(array $data, int $adminId): array
     {
+        $reason = Validator::optionalString($data, 'reason', 1, 1000);
         $employeeId = Validator::requiredInt($data, 'employee_id', 1);
         $date = Validator::date(
             Validator::requiredString($data, 'date', 1, 10),
@@ -387,6 +388,12 @@ final class AttendanceService
                 ':check_out_captured_at' => $checkOutLocation['captured_at'],
             ]);
             $id = (int) $this->db->lastInsertId();
+            $this->writeAttendanceAudit($id, $adminId, 'created', null, [
+                'employee_id' => $employeeId,
+                'date' => $date,
+                'check_in_time' => $checkInTime,
+                'check_out_time' => $checkOutTime,
+            ], $reason);
             $this->db->commit();
         } catch (PDOException $e) {
             $this->rollBack();
@@ -414,9 +421,10 @@ final class AttendanceService
      * @param array<string, mixed> $data
      * @return array{id: int}
      */
-    public function updateRecord(array $data): array
+    public function updateRecord(array $data, int $adminId): array
     {
         $id = Validator::requiredInt($data, 'id', 1);
+        $reason = Validator::optionalString($data, 'reason', 1, 1000);
 
         $hasCheckIn = array_key_exists('check_in_time', $data);
         $hasCheckOut = array_key_exists('check_out_time', $data);
@@ -449,7 +457,7 @@ final class AttendanceService
         $this->db->beginTransaction();
         try {
             $select = $this->db->prepare(
-                'SELECT id, employee_id, check_in_time, check_out_time
+                'SELECT id, employee_id, date, check_in_time, check_out_time
                  FROM attendance
                  WHERE id = :id
                  LIMIT 1
@@ -494,9 +502,25 @@ final class AttendanceService
                 throw new ApiException(400, 'No fields to update');
             }
 
+            $beforeValues = [
+                'employee_id' => $existing['employee_id'] === null ? null : (int) $existing['employee_id'],
+                'date' => (string) $existing['date'],
+                'check_in_time' => (string) $existing['check_in_time'],
+                'check_out_time' => $existingCheckOut,
+            ];
+            $afterValues = [
+                'employee_id' => $existing['employee_id'] === null ? null : (int) $existing['employee_id'],
+                'date' => substr($effectiveCheckIn, 0, 10),
+                'check_in_time' => $effectiveCheckIn,
+                'check_out_time' => $checkOutMode === 'clear' ? null : ($newCheckOut ?? $existingCheckOut),
+            ];
+
             $sql = 'UPDATE attendance SET ' . implode(', ', $updates) . ' WHERE id = :id';
             $update = $this->db->prepare($sql);
             $update->execute($params);
+            if ($beforeValues !== $afterValues) {
+                $this->writeAttendanceAudit($id, $adminId, 'updated', $beforeValues, $afterValues, $reason);
+            }
             $this->db->commit();
         } catch (PDOException $e) {
             $this->rollBack();
@@ -513,14 +537,75 @@ final class AttendanceService
     }
 
     /** @param array<string, mixed> $data */
-    public function deleteRecord(array $data): void
+    public function deleteRecord(array $data, int $adminId): void
     {
         $id = Validator::requiredInt($data, 'id', 1);
-        $stmt = $this->db->prepare('DELETE FROM attendance WHERE id = :id');
-        $stmt->execute([':id' => $id]);
-        if ($stmt->rowCount() === 0) {
-            throw new ApiException(404, 'Record not found');
+        $reason = Validator::optionalString($data, 'reason', 1, 1000);
+
+        $this->db->beginTransaction();
+        try {
+            $select = $this->db->prepare(
+                'SELECT id, employee_id, date, check_in_time, check_out_time
+                 FROM attendance WHERE id = :id LIMIT 1 FOR UPDATE'
+            );
+            $select->execute([':id' => $id]);
+            $existing = $select->fetch();
+            if (!is_array($existing)) {
+                throw new ApiException(404, 'Record not found');
+            }
+
+            $delete = $this->db->prepare('DELETE FROM attendance WHERE id = :id');
+            $delete->execute([':id' => $id]);
+            if ($delete->rowCount() !== 1) {
+                throw new ApiException(409, 'Attendance record changed while deleting. Please try again.');
+            }
+            $this->writeAttendanceAudit($id, $adminId, 'deleted', [
+                'employee_id' => $existing['employee_id'] === null ? null : (int) $existing['employee_id'],
+                'date' => (string) $existing['date'],
+                'check_in_time' => (string) $existing['check_in_time'],
+                'check_out_time' => $existing['check_out_time'] === null ? null : (string) $existing['check_out_time'],
+            ], null, $reason);
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->rollBack();
+            throw $e;
         }
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function queryAuditHistory(int $attendanceId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT l.id, l.attendance_id, l.operation, l.changed_at, l.reason,
+                    l.before_values, l.after_values, l.admin_id, a.username AS admin_username
+             FROM attendance_audit_log l
+             INNER JOIN admin_users a ON a.id = l.admin_id
+             WHERE l.attendance_id = :attendance_id
+             ORDER BY l.id DESC
+             LIMIT 100'
+        );
+        $stmt->execute([':attendance_id' => $attendanceId]);
+
+        $entries = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $entries[] = [
+                'id' => (int) $row['id'],
+                'attendance_id' => (int) $row['attendance_id'],
+                'operation' => (string) $row['operation'],
+                'changed_at' => (string) $row['changed_at'],
+                'reason' => $row['reason'] === null ? null : (string) $row['reason'],
+                'before_values' => $row['before_values'] === null
+                    ? null
+                    : json_decode((string) $row['before_values'], true, 512, JSON_THROW_ON_ERROR),
+                'after_values' => $row['after_values'] === null
+                    ? null
+                    : json_decode((string) $row['after_values'], true, 512, JSON_THROW_ON_ERROR),
+                'admin_id' => (int) $row['admin_id'],
+                'admin_username' => (string) $row['admin_username'],
+            ];
+        }
+
+        return $entries;
     }
 
     /** @return array{date: string, total: int, on_time: int, late: int} */
@@ -573,8 +658,8 @@ final class AttendanceService
         $employeeKey = 'employee:' . $employeeId;
         $ipKey = $ipAddress !== '' ? $ipAddress : 'unknown';
 
-        $this->rateLimiter->assertAllowed('attendance_pin_ip', $ipKey, $maxIpAttempts, $windowSeconds);
-        $this->rateLimiter->assertAllowed('attendance_pin_employee', $employeeKey, $maxEmployeeAttempts, $windowSeconds);
+        $this->rateLimiter->consumeAttempt('attendance_pin_ip', $ipKey, $maxIpAttempts, $windowSeconds);
+        $this->rateLimiter->consumeAttempt('attendance_pin_employee', $employeeKey, $maxEmployeeAttempts, $windowSeconds);
 
         $stmt = $this->db->prepare(
             'SELECT id, employee_name, designation, email, is_active, pin_hash
@@ -593,11 +678,10 @@ final class AttendanceService
         $pinValid = password_verify($pin, $hash);
 
         if (!$hasUsablePin || !$pinValid) {
-            $this->rateLimiter->recordFailure('attendance_pin_ip', $ipKey, $windowSeconds);
-            $this->rateLimiter->recordFailure('attendance_pin_employee', $employeeKey, $windowSeconds);
             throw new ApiException(401, 'Invalid employee or attendance PIN');
         }
 
+        $this->rateLimiter->clear('attendance_pin_ip', $ipKey);
         $this->rateLimiter->clear('attendance_pin_employee', $employeeKey);
 
         if (password_needs_rehash($hash, PASSWORD_DEFAULT)) {
@@ -800,5 +884,31 @@ final class AttendanceService
         if ($this->db->inTransaction()) {
             $this->db->rollBack();
         }
+    }
+
+    /** @param array<string, mixed>|null $beforeValues @param array<string, mixed>|null $afterValues */
+    private function writeAttendanceAudit(
+        int $attendanceId,
+        int $adminId,
+        string $operation,
+        ?array $beforeValues,
+        ?array $afterValues,
+        ?string $reason
+    ): void {
+        $stmt = $this->db->prepare(
+            'INSERT INTO attendance_audit_log
+                (attendance_id, admin_id, operation, changed_at, reason, before_values, after_values)
+             VALUES
+                (:attendance_id, :admin_id, :operation, :changed_at, :reason, :before_values, :after_values)'
+        );
+        $stmt->execute([
+            ':attendance_id' => $attendanceId,
+            ':admin_id' => $adminId,
+            ':operation' => $operation,
+            ':changed_at' => Clock::now()->format('Y-m-d H:i:s'),
+            ':reason' => $reason,
+            ':before_values' => $beforeValues === null ? null : json_encode($beforeValues, JSON_THROW_ON_ERROR),
+            ':after_values' => $afterValues === null ? null : json_encode($afterValues, JSON_THROW_ON_ERROR),
+        ]);
     }
 }

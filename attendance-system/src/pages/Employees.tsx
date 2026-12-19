@@ -105,6 +105,8 @@ export default function Employees() {
   }, []);
 
   useEffect(() => {
+    // This mount effect intentionally starts the authenticated initial fetch.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchEmployees();
   }, [fetchEmployees]);
 

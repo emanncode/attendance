@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Loader2, Plus } from "lucide-react";
@@ -106,7 +106,7 @@ export default function AddRecordDialog({
     register,
     handleSubmit,
     reset,
-    watch,
+    control,
     formState: { errors },
   } = useForm<AddRecordValues>({
     resolver: zodResolver(addRecordSchema),
@@ -119,7 +119,7 @@ export default function AddRecordDialog({
     mode: "onSubmit",
   });
 
-  const selectedEmployeeId = watch("employee_id");
+  const selectedEmployeeId = useWatch({ control, name: "employee_id" });
   const selectedEmployee = employees.find(
     (employee) => String(employee.id) === selectedEmployeeId,
   );
@@ -209,6 +209,8 @@ export default function AddRecordDialog({
     }
   };
 
+  // React Hook Form reads its internal form ref when this submit callback runs.
+  // eslint-disable-next-line react-hooks/refs
   const submitHandler = handleSubmit(onValid);
 
   return (

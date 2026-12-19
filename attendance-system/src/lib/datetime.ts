@@ -315,7 +315,7 @@ export function getWeekdayLabel(dateStr: string): string {
 }
 
 export function getMonthLabel(year: number, monthIndex: number): string {
-  return MONTH_NAMES[((monthIndex % 12) + 12) % 12];
+  return `${MONTH_NAMES[((monthIndex % 12) + 12) % 12]} ${year}`;
 }
 
 export function getMonthKeyParts(date: Date): { year: number; month: number } {

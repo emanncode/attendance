@@ -33,8 +33,8 @@ final class AdminAuthService
         $userMax = env_int('LOGIN_RATE_LIMIT_USER_MAX', 5, 1, 1000);
         $window = env_int('LOGIN_RATE_LIMIT_WINDOW_SECONDS', 900, 60, 86400);
 
-        $this->rateLimiter->assertAllowed('admin_login_ip', $ip, $ipMax, $window);
-        $this->rateLimiter->assertAllowed('admin_login_user', $usernameKey, $userMax, $window);
+        $this->rateLimiter->consumeAttempt('admin_login_ip', $ip, $ipMax, $window);
+        $this->rateLimiter->consumeAttempt('admin_login_user', $usernameKey, $userMax, $window);
 
         $stmt = $this->db->prepare('SELECT id, username, password FROM admin_users WHERE username = :username LIMIT 1');
         $stmt->execute([':username' => $username]);
@@ -46,11 +46,10 @@ final class AdminAuthService
         if (!is_array($admin) || !$passwordValid) {
             // Dummy verification above keeps the failure path closer in time
             // for unknown and known usernames.
-            $this->rateLimiter->recordFailure('admin_login_ip', $ip, $window);
-            $this->rateLimiter->recordFailure('admin_login_user', $usernameKey, $window);
             throw new ApiException(401, 'Invalid username or password');
         }
 
+        $this->rateLimiter->clear('admin_login_ip', $ip);
         $this->rateLimiter->clear('admin_login_user', $usernameKey);
 
         if (password_needs_rehash($hash, PASSWORD_DEFAULT)) {

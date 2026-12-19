@@ -424,7 +424,7 @@ export const exportRecords = async (params: ExportQuery = {}): Promise<void> => 
   } catch (error) {
     const blobMessage = await readBlobErrorMessage(error);
     if (blobMessage) {
-      throw new Error(blobMessage);
+      throw new Error(blobMessage, { cause: error });
     }
     throw error;
   }

@@ -19,19 +19,101 @@ final class RateLimiter
     {
     }
 
-    public function assertAllowed(string $scope, string $identifier, int $maxAttempts, int $windowSeconds): void
+    public function consumeAttempt(string $scope, string $identifier, int $maxAttempts, int $windowSeconds): void
     {
         $now = Clock::now();
-        $row = $this->findBucket($scope, $identifier);
+        $nowString = $now->format('Y-m-d H:i:s');
+        $identifierHash = $this->hashIdentifier($identifier);
+        $retryAfter = null;
 
-        if ($row === null) {
-            return;
+        // Commit bucket creation as a single autocommit statement before the
+        // locking transaction. Keeping this insert inside the transaction lets
+        // simultaneous first-use requests deadlock on InnoDB insert locks.
+        $insert = $this->db->prepare(
+            'INSERT IGNORE INTO rate_limits (scope, identifier_hash, attempts, window_started_at)
+             VALUES (:scope, :identifier_hash, 0, :window_started_at)'
+        );
+        for ($insertAttempt = 0; ; $insertAttempt++) {
+            try {
+                $insert->execute([
+                    ':scope' => $scope,
+                    ':identifier_hash' => $identifierHash,
+                    ':window_started_at' => $nowString,
+                ]);
+                break;
+            } catch (PDOException $e) {
+                if (!$this->isRetryableLockError($e) || $insertAttempt >= 4) {
+                    throw $e;
+                }
+                usleep(random_int(1000, 5000) * ($insertAttempt + 1));
+            }
         }
 
-        $windowStart = new DateTimeImmutable((string) $row['window_started_at'], app_timezone());
-        $windowEnds = $windowStart->modify("+{$windowSeconds} seconds");
-        if ((int) $row['attempts'] >= $maxAttempts && $windowEnds > $now) {
-            $retryAfter = max(1, $windowEnds->getTimestamp() - $now->getTimestamp());
+        for ($attempt = 0; ; $attempt++) {
+            try {
+                $this->db->beginTransaction();
+                // The locking read and increment happen before credentials are checked.
+                $select = $this->db->prepare(
+                    'SELECT attempts, window_started_at
+                     FROM rate_limits
+                     WHERE scope = :scope AND identifier_hash = :identifier_hash
+                     FOR UPDATE'
+                );
+                $select->execute([
+                    ':scope' => $scope,
+                    ':identifier_hash' => $identifierHash,
+                ]);
+                $row = $select->fetch();
+                if (!is_array($row)) {
+                    throw new \RuntimeException('Rate limit bucket could not be created');
+                }
+
+                $now = Clock::now();
+                $windowStart = new DateTimeImmutable((string) $row['window_started_at'], app_timezone());
+                $windowEnds = $windowStart->modify("+{$windowSeconds} seconds");
+                $attempts = (int) $row['attempts'];
+                if ($windowEnds <= $now) {
+                    $windowStart = $now;
+                    $windowEnds = $now->modify("+{$windowSeconds} seconds");
+                    $attempts = 0;
+                }
+
+                $retryAfter = null;
+                if ($attempts >= $maxAttempts) {
+                    $retryAfter = max(1, $windowEnds->getTimestamp() - $now->getTimestamp());
+                } else {
+                    $update = $this->db->prepare(
+                        'UPDATE rate_limits
+                         SET attempts = :attempts, window_started_at = :window_started_at
+                         WHERE scope = :scope AND identifier_hash = :identifier_hash'
+                    );
+                    $update->execute([
+                        ':attempts' => $attempts + 1,
+                        ':window_started_at' => $windowStart->format('Y-m-d H:i:s'),
+                        ':scope' => $scope,
+                        ':identifier_hash' => $identifierHash,
+                    ]);
+                }
+
+                $this->db->commit();
+                break;
+            } catch (PDOException $e) {
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                if (!$this->isRetryableLockError($e) || $attempt >= 4) {
+                    throw $e;
+                }
+                usleep(random_int(1000, 5000) * ($attempt + 1));
+            } catch (\Throwable $e) {
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                throw $e;
+            }
+        }
+
+        if ($retryAfter !== null) {
             throw new ApiException(
                 429,
                 'Too many attempts. Please try again later.',
@@ -39,27 +121,6 @@ final class RateLimiter
                 ['Retry-After' => (string) $retryAfter]
             );
         }
-    }
-
-    public function recordFailure(string $scope, string $identifier, int $windowSeconds): void
-    {
-        $now = Clock::now()->format('Y-m-d H:i:s');
-        $cutoff = Clock::now()->modify("-{$windowSeconds} seconds")->format('Y-m-d H:i:s');
-
-        $sql = 'INSERT INTO rate_limits (scope, identifier_hash, attempts, window_started_at)
-                VALUES (:scope, :identifier_hash, 1, :now_insert)
-                ON DUPLICATE KEY UPDATE
-                    attempts = IF(window_started_at <= :cutoff, 1, attempts + 1),
-                    window_started_at = IF(window_started_at <= :cutoff, :now_reset, window_started_at)';
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([
-            ':scope' => $scope,
-            ':identifier_hash' => $this->hashIdentifier($identifier),
-            ':now_insert' => $now,
-            ':cutoff' => $cutoff,
-            ':now_reset' => $now,
-        ]);
     }
 
     public function clear(string $scope, string $identifier): void
@@ -70,24 +131,14 @@ final class RateLimiter
             ':identifier_hash' => $this->hashIdentifier($identifier),
         ]);
     }
-
-    /** @return array<string, mixed>|null */
-    private function findBucket(string $scope, string $identifier): ?array
-    {
-        $stmt = $this->db->prepare(
-            'SELECT attempts, window_started_at FROM rate_limits WHERE scope = :scope AND identifier_hash = :identifier_hash LIMIT 1'
-        );
-        $stmt->execute([
-            ':scope' => $scope,
-            ':identifier_hash' => $this->hashIdentifier($identifier),
-        ]);
-        $row = $stmt->fetch();
-
-        return $row === false ? null : $row;
-    }
-
     private function hashIdentifier(string $identifier): string
     {
         return hash('sha256', $identifier);
+    }
+
+    private function isRetryableLockError(PDOException $exception): bool
+    {
+        return (string) $exception->getCode() === '40001'
+            || in_array((int) ($exception->errorInfo[1] ?? 0), [1205, 1213], true);
     }
 }
