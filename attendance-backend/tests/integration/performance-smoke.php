@@ -49,10 +49,12 @@ try {
             (employee_id, employee_name, designation, date, check_in_time, check_out_time)
          VALUES (:employee_id, :employee_name, :designation, :date, :check_in, :check_out)'
     );
+    $rowsPerSyntheticDay = (int) ceil($recordCount / 365);
+    $syntheticYearStart = new DateTimeImmutable('2025-01-01');
     for ($index = 0; $index < $recordCount; $index++) {
         $employeeIndex = $index % $employeesCount;
-        $day = intdiv($index, $employeesCount) + 1;
-        $date = sprintf('2026-08-%02d', $day);
+        $dayOffset = intdiv($index, $rowsPerSyntheticDay);
+        $date = $syntheticYearStart->modify("+{$dayOffset} days")->format('Y-m-d');
         $name = sprintf('Perf %s Employee %04d', $suffix, $employeeIndex);
         $insertRecord->execute([
             ':employee_id' => $employeeIds[$employeeIndex],
@@ -76,11 +78,11 @@ try {
     $fullJson = json_encode($fullRecords, JSON_THROW_ON_ERROR);
 
     $rangeStarted = hrtime(true);
-    $rangeRecords = $service->queryRecords(['start_date' => '2026-08-14', 'end_date' => '2026-08-20']);
+    $rangeRecords = $service->queryRecords(['start_date' => '2025-01-14', 'end_date' => '2025-01-20']);
     $rangeMs = (hrtime(true) - $rangeStarted) / 1_000_000;
     $rangePlan = $db->query(
         "EXPLAIN SELECT id, employee_id, employee_name, designation, date, check_in_time, check_out_time
-         FROM attendance WHERE date BETWEEN '2026-08-14' AND '2026-08-20'
+         FROM attendance WHERE date BETWEEN '2025-01-14' AND '2025-01-20'
          ORDER BY date DESC, check_in_time DESC, id DESC"
     )->fetch();
 
@@ -92,7 +94,7 @@ try {
     $csv = CsvExporter::attendance($fullRecords);
     $exportMs = (hrtime(true) - $exportStarted) / 1_000_000;
 
-    if (count($fullRecords) !== $recordCount || count($rangeRecords) !== 7_000 || count($adminEmployees) !== $employeesCount) {
+    if (count($fullRecords) !== $recordCount || count($rangeRecords) !== 385 || count($adminEmployees) !== $employeesCount) {
         throw new RuntimeException('Synthetic performance fixture returned unexpected query counts');
     }
     sort($fullTimes);
