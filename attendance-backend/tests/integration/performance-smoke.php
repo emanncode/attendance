@@ -97,19 +97,19 @@ try {
     }
     sort($fullTimes);
     printf(
-        "Synthetic dataset: %,d attendance / %,d active employees\n" .
+        "Synthetic dataset: %s attendance / %s active employees\n" .
         "Dashboard unfiltered query: median %.1f ms; JSON %s bytes (%s gzip)\n" .
-        "Seven-day query: %.1f ms; rows %,d; index %s; estimated rows %s; plan %s\n" .
+        "Seven-day query: %.1f ms; rows %s; index %s; estimated rows %s; plan %s\n" .
         "Employee list: %.1f ms; JSON %s bytes\n" .
         "CSV export: %.1f ms; %s bytes\n" .
         "Dashboard code refreshes the attendance query every 10 s (6/minute); quick-filter selection also schedules a debounced query.\n",
-        $recordCount,
-        $employeesCount,
+        number_format($recordCount),
+        number_format($employeesCount),
         $fullTimes[1],
         strlen($fullJson),
         strlen((string) gzencode($fullJson, 6)),
         $rangeMs,
-        count($rangeRecords),
+        number_format(count($rangeRecords)),
         $rangePlan['key'] ?? 'none',
         $rangePlan['rows'] ?? 'unknown',
         $rangePlan['Extra'] ?? '',
