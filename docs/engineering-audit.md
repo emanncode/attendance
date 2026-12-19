@@ -29,15 +29,16 @@ This review distinguishes checked behavior from risks that need production-scale
 ## Risks and architectural weaknesses
 
 - Dashboard record queries currently have no pagination/limit, while the dashboard refreshes periodically. This is a scaling risk; no representative data volume was available to establish user impact. Measure query time and response size before choosing pagination.
+- The production frontend build reports a 912 kB JavaScript chunk (about 278 kB gzip), above Vite's 500 kB advisory threshold. The build succeeds; investigate code splitting against actual routes and performance needs.
 - The audit log begins when migration 002 is installed; earlier attendance changes cannot be reconstructed. Application-level append-only behavior does not prevent a database administrator or direct SQL writer from changing entries.
 - The audit read endpoint is admin protected, but no dashboard history view is included in this change. It currently serves the audit data through the API.
 - Employee imports and PIN/deactivation changes are not included in this attendance-specific audit log. Decide whether those operations need the same accountability before extending the schema.
 - Browser geolocation can be spoofed; geofence checks are a policy filter rather than location attestation.
-- CI is configured but has not yet run on GitHub. There is no deployment/runtime verification in this work.
+- The first GitHub Actions run passed the backend job but stopped the frontend job at `npm ci`: one `string-width` lock entry declared version 7.2.0 but pointed at a 10.2.0 tarball. The lock URL was corrected, compatible dependency patches were applied, and clean `npm ci`, frontend tests/build/lint, and `npm audit` now pass locally with zero reported advisories. The GitHub workflow still needs a rerun after this fix. There is no deployment/runtime verification in this work.
 
 ## Test coverage added and remaining
 
-- Frontend: Vitest script and tests for date formatting, CSV safety, AuthProvider restoration, logout and expired sessions. Broader form/location/route tests remain.
+- Frontend: Vitest script and 10 tests for date formatting, CSV safety, AuthProvider restoration, logout and expired sessions; clean install, production build, lint and dependency audit pass. Broader form/location/route tests remain.
 - Backend: PHPUnit 11 unit tests cover validation, date/time behavior, geofence distance, location policy and CSV safety. Database integration scripts exercise fresh schema, legacy migration, throttling, concurrency and audit consistency on an ephemeral MySQL service.
 - Missing: service-level coverage for full employee PIN/check-in/out flows, session/CSRF endpoint behavior, mail failure through a mock gateway, employee import behavior, and UI history viewing.
 
@@ -47,7 +48,7 @@ Scanned all reachable Git blob contents, including imported history. No private-
 
 ## Recommended order
 
-1. Run the new branch through GitHub Actions and resolve any environment-specific failures.
+1. Rerun GitHub Actions after the lockfile fix and resolve any environment-specific failures.
 2. Review historic contact addresses and confirm Rouvoo's permission to publish internship-developed source. The repository is already public; this branch does not change visibility.
 3. Install migration 002 only after a verified backup in any existing non-test database; no real database was touched during this work.
 4. Measure attendance query volume and add pagination only when the observed workload warrants it.
