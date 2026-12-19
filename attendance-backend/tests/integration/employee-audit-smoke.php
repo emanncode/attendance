@@ -121,7 +121,8 @@ try {
     $importBefore = json_decode((string) $entries[6]['before_values'], true, 512, JSON_THROW_ON_ERROR);
     if (count($importBefore['employees'] ?? []) !== 2
         || ($importBefore['employees'][0]['values']['pin_configured'] ?? null) !== true
-        || ($importBefore['employees'][1]['values'] ?? 'not-null') !== null) {
+        || !array_key_exists('values', $importBefore['employees'][1])
+        || $importBefore['employees'][1]['values'] !== null) {
         throw new RuntimeException('Import before snapshot did not distinguish existing and new employees');
     }
     $auditJson = json_encode($entries, JSON_THROW_ON_ERROR);
