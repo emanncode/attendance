@@ -34,11 +34,11 @@ This review distinguishes checked behavior from risks that need production-scale
 - The audit read endpoint is admin protected, but no dashboard history view is included in this change. It currently serves the audit data through the API.
 - Employee imports and PIN/deactivation changes are not included in this attendance-specific audit log. Decide whether those operations need the same accountability before extending the schema.
 - Browser geolocation can be spoofed; geofence checks are a policy filter rather than location attestation.
-- The first GitHub Actions run passed the backend job but stopped the frontend job at `npm ci`: one `string-width` lock entry declared version 7.2.0 but pointed at a 10.2.0 tarball. The lock URL was corrected, compatible dependency patches were applied, and clean `npm ci`, frontend tests/build/lint, and `npm audit` now pass locally with zero reported advisories. The GitHub workflow still needs a rerun after this fix. There is no deployment/runtime verification in this work.
+- The first GitHub Actions run passed the backend job but stopped the frontend job at `npm ci`: one `string-width` lock entry declared version 7.2.0 but pointed at a 10.2.0 tarball. The lock URL was corrected, compatible dependency patches were applied, and `npm audit` is now clean. GitHub Actions run `50417417258` passed both frontend and backend jobs, including clean install, audit, tests, build, lint, fresh/legacy migrations, rate-limit concurrency, and audit transactions. There is no deployment/runtime verification in this work.
 
 ## Test coverage added and remaining
 
-- Frontend: Vitest script and 10 tests for date formatting, CSV safety, AuthProvider restoration, logout and expired sessions; clean install, production build, lint and dependency audit pass. Broader form/location/route tests remain.
+- Frontend: Vitest script and 10 tests for date formatting, CSV safety, AuthProvider restoration, logout and expired sessions; clean install, production build, lint and dependency audit pass with zero advisories. Broader form/location/route tests remain.
 - Backend: PHPUnit 11 unit tests cover validation, date/time behavior, geofence distance, location policy and CSV safety. Database integration scripts exercise fresh schema, legacy migration, throttling, concurrency and audit consistency on an ephemeral MySQL service.
 - Missing: service-level coverage for full employee PIN/check-in/out flows, session/CSRF endpoint behavior, mail failure through a mock gateway, employee import behavior, and UI history viewing.
 
@@ -48,8 +48,7 @@ Scanned all reachable Git blob contents, including imported history. No private-
 
 ## Recommended order
 
-1. Rerun GitHub Actions after the lockfile fix and resolve any environment-specific failures.
-2. Review historic contact addresses and confirm Rouvoo's permission to publish internship-developed source. The repository is already public; this branch does not change visibility.
-3. Install migration 002 only after a verified backup in any existing non-test database; no real database was touched during this work.
-4. Measure attendance query volume and add pagination only when the observed workload warrants it.
-5. Expand service and frontend integration coverage around the remaining cases above.
+1. Review historic contact addresses and confirm Rouvoo's permission to publish internship-developed source. The repository is already public; this branch does not change visibility.
+2. Install migration 002 only after a verified backup in any existing non-test database; no real database was touched during this work.
+3. Measure attendance query volume and add pagination only when the observed workload warrants it.
+4. Expand service and frontend integration coverage around the remaining cases above.
