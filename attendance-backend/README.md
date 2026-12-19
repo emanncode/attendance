@@ -27,6 +27,7 @@ Browser-submitted coordinates are client-reported values. Optional geofencing en
 
 - `composer check:syntax` checks PHP files under `src/`, `public/`, and `tests/`.
 - `composer test` runs isolated PHPUnit unit tests. These tests do not connect to a database, contact SMTP, or use employee records.
+- GitHub Actions also runs the database-backed scripts in `tests/integration/` against an ephemeral MySQL service using synthetic records and a mock or disabled mail gateway. They cover fresh/legacy schema migration, rate limiting, attendance check-in/check-out and location policy, audit transactions, and admin session expiry/revocation/throttling. They refuse to run unless launched by that CI environment.
 
 Administrator-created, edited, and deleted attendance records are recorded in `attendance_audit_log` with the administrator ID and limited before/after values. Fresh installations receive this table from `database.sql`; existing installations apply migration 002 after migration 001. The log starts at migration time and is not tamper-proof against direct database access.
 

@@ -20,6 +20,7 @@ mysql_exec < "$root/database.sql"
 fresh_constraints="$(mysql_exec -e "SELECT COUNT(*) FROM information_schema.table_constraints WHERE constraint_schema='attendance_db' AND table_name='attendance' AND constraint_type IN ('FOREIGN KEY','UNIQUE','CHECK')")"
 [[ "$fresh_constraints" -ge 8 ]]
 
+mysql_exec -e 'DROP DATABASE IF EXISTS attendance_ci_legacy'
 mysql_exec -e 'CREATE DATABASE attendance_ci_legacy CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci'
 mysql_exec attendance_ci_legacy < "$root/tests/fixtures/legacy_schema.sql"
 mysql_exec attendance_ci_legacy <<'SQL'
@@ -38,6 +39,7 @@ mysql_exec attendance_ci_legacy < "$root/migrations/001_security_hardening.sql"
 mysql_exec attendance_ci_legacy < "$root/migrations/002_attendance_audit_log.sql"
 [[ "$(mysql_exec -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='attendance_ci_legacy' AND table_name='attendance_audit_log'")" == "1" ]]
 
+mysql_exec -e 'DROP DATABASE IF EXISTS attendance_ci_invalid'
 mysql_exec -e 'CREATE DATABASE attendance_ci_invalid CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci'
 mysql_exec attendance_ci_invalid < "$root/tests/fixtures/legacy_schema.sql"
 mysql_exec attendance_ci_invalid <<'SQL'

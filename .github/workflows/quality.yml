@@ -97,3 +97,21 @@ jobs:
           MYSQL_USER: root
           MYSQL_PASSWORD: root
         run: php tests/integration/attendance-audit-smoke.php
+      - name: Verify attendance check-in and check-out flows
+        working-directory: attendance-backend
+        env:
+          GITHUB_ACTIONS: "true"
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: 3306
+          MYSQL_USER: root
+          MYSQL_PASSWORD: root
+        run: php tests/integration/attendance-flow-smoke.php
+      - name: Verify admin session lifecycle and login throttling
+        working-directory: attendance-backend
+        env:
+          GITHUB_ACTIONS: "true"
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: 3306
+          MYSQL_USER: root
+          MYSQL_PASSWORD: root
+        run: php tests/integration/admin-session-smoke.php

@@ -39,8 +39,8 @@ This review distinguishes checked behavior from risks that need production-scale
 ## Test coverage added and remaining
 
 - Frontend: Vitest script and 10 tests for date formatting, CSV safety, AuthProvider restoration, logout and expired sessions; clean install, production build, lint and dependency audit pass with zero advisories. Broader form/location/route tests remain.
-- Backend: PHPUnit 11 unit tests cover validation, date/time behavior, geofence distance, location policy and CSV safety. Database integration scripts exercise fresh schema, legacy migration, throttling, concurrency and audit consistency on an ephemeral MySQL service.
-- Missing: service-level coverage for full employee PIN/check-in/out flows, session/CSRF endpoint behavior, mail failure through a mock gateway, employee import behavior, and UI history viewing.
+- Backend: PHPUnit 11 unit tests cover validation, date/time behavior, geofence distance, location policy and CSV safety. Database integration scripts exercise fresh schema, legacy migration, throttling, concurrency, audit consistency, full employee PIN/check-in/check-out flows (wrong PIN, duplicate and missing check-in, stale/future location, geofence, inactive employee, failed notification isolation, public search, employee import), and admin session lifecycle (hashed token storage, CSRF value, idle and absolute expiry, revocation, login throttling) on an ephemeral MySQL service.
+- Missing: browser-driven tests of admin pages and forms, a UI for viewing audit history, real SMTP delivery (intentionally excluded), and HTTP-level tests that execute route dispatch and the CSRF middleware end to end.
 
 ## Historical publication scan
 

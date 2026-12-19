@@ -31,7 +31,7 @@ Administrator attendance record changes are captured in an application-level aud
 - Frontend: from `attendance-system/`, run `npm test`, `npm run build`, and `npm run lint`.
 - Backend: from `attendance-backend/`, run `composer test` and `composer check:syntax`.
 
-The automated backend tests use synthetic data and do not connect to a database or send email. Database setup and migration checks are documented separately.
+The backend PHPUnit tests use synthetic data and do not connect to a database or send email. Database-backed integration scripts under `attendance-backend/tests/integration/` verify fresh/legacy schema setup, migrations, rate limiting, attendance flows, notification failure isolation, and admin sessions; GitHub Actions runs them against an ephemeral MySQL service with synthetic data and no outbound mail.
 
 ## Configuration and deployment
 
