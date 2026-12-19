@@ -3,7 +3,7 @@ name: Quality checks
 on:
   pull_request:
   push:
-    branches: [main, codex/ec-124-hardening]
+    branches: [main, codex/ec-124-hardening, codex/ec-124-phase2]
 
 permissions:
   contents: read
@@ -106,6 +106,15 @@ jobs:
           MYSQL_USER: root
           MYSQL_PASSWORD: root
         run: php tests/integration/attendance-flow-smoke.php
+      - name: Verify concurrent attendance submissions
+        working-directory: attendance-backend
+        env:
+          GITHUB_ACTIONS: "true"
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: 3306
+          MYSQL_USER: root
+          MYSQL_PASSWORD: root
+        run: php tests/integration/attendance-concurrency-smoke.php
       - name: Verify admin session lifecycle and login throttling
         working-directory: attendance-backend
         env:
@@ -115,3 +124,30 @@ jobs:
           MYSQL_USER: root
           MYSQL_PASSWORD: root
         run: php tests/integration/admin-session-smoke.php
+      - name: Verify admin route session and CSRF middleware
+        working-directory: attendance-backend
+        env:
+          GITHUB_ACTIONS: "true"
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: 3306
+          MYSQL_USER: root
+          MYSQL_PASSWORD: root
+        run: php tests/integration/admin-middleware-smoke.php
+      - name: Verify employee activity audit transactions and privacy
+        working-directory: attendance-backend
+        env:
+          GITHUB_ACTIONS: "true"
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: 3306
+          MYSQL_USER: root
+          MYSQL_PASSWORD: root
+        run: php tests/integration/employee-audit-smoke.php
+      - name: Measure attendance queries and export on synthetic data
+        working-directory: attendance-backend
+        env:
+          GITHUB_ACTIONS: "true"
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: 3306
+          MYSQL_USER: root
+          MYSQL_PASSWORD: root
+        run: php tests/integration/performance-smoke.php

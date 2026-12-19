@@ -144,12 +144,16 @@ $suffix = bin2hex(random_bytes(6));
 $clientIp = '198.51.100.' . random_int(1, 254);
 $employeeIds = [];
 $pin = '001234';
+$adminId = null;
 
 /** @var list<string> $rateIdentifiers */
 $rateIdentifiers = [$clientIp];
 $failure = null;
 
 try {
+    $insertAdmin = $db->prepare('INSERT INTO admin_users (username, password) VALUES (:username, :password)');
+    $insertAdmin->execute([':username' => "ci-flow-{$suffix}", ':password' => 'integration-test-only']);
+    $adminId = (int) $db->lastInsertId();
     $employees = new EmployeeService($db);
 
     $first = $employees->add([
@@ -157,7 +161,7 @@ try {
         'designation' => 'Engineer',
         'email' => "ci-flow-a-{$suffix}@example.test",
         'pin' => $pin,
-    ]);
+    ], $adminId);
     $employeeIds[] = $first['id'];
 
     $gateway = new RecordingGateway();
@@ -236,13 +240,42 @@ try {
         'check-out without active check-in'
     );
 
+    // An overnight session remains attached to its check-in date and duration.
+    $overnight = $employees->add([
+        'employee_name' => "CI Flow Overnight {$suffix}",
+        'designation' => 'Engineer',
+        'email' => null,
+        'pin' => $pin,
+    ], $adminId);
+    $employeeIds[] = $overnight['id'];
+    set_now('2026-06-15 22:00:00');
+    $overnightIn = $service->checkIn(
+        payload($overnight['id'], $pin, 6.5244, 3.3792, '2026-06-15T22:00:00+01:00'),
+        $clientIp
+    );
+    set_now('2026-06-16 06:00:00');
+    $overnightOut = $service->checkOut(
+        payload($overnight['id'], $pin, 6.5244, 3.3792, '2026-06-16T06:00:00+01:00'),
+        $clientIp
+    );
+    $overnightRow = $db->prepare('SELECT date, check_in_time, check_out_time FROM attendance WHERE id = :id');
+    $overnightRow->execute([':id' => $overnightIn['id']]);
+    $overnightStored = $overnightRow->fetch();
+    if ($overnightOut['id'] !== $overnightIn['id']
+        || $overnightOut['duration'] !== '8 hours 0 minutes'
+        || !is_array($overnightStored)
+        || $overnightStored['date'] !== '2026-06-15'
+        || $overnightStored['check_out_time'] !== '2026-06-16 06:00:00') {
+        throw new RuntimeException('Overnight attendance did not retain its start date and elapsed duration');
+    }
+
     // A failing notification must never block or roll back the attendance write.
     $second = $employees->add([
         'employee_name' => "CI Flow B {$suffix}",
         'designation' => 'Engineer',
         'email' => "ci-flow-b-{$suffix}@example.test",
         'pin' => $pin,
-    ]);
+    ], $adminId);
     $employeeIds[] = $second['id'];
     $failingService = AttendanceService::fromEnvironment($db, new ThrowingGateway());
     set_now('2026-06-15 09:00:00');
@@ -265,7 +298,7 @@ try {
         'designation' => 'Engineer',
         'email' => null,
         'pin' => $pin,
-    ]);
+    ], $adminId);
     $employeeIds[] = $third['id'];
     set_now('2026-06-15 12:00:00');
     expect_api(
@@ -300,7 +333,7 @@ try {
         'designation' => 'Engineer',
         'email' => null,
         'pin' => $pin,
-    ]);
+    ], $adminId);
     $employeeIds[] = $fourth['id'];
     $geofenced = AttendanceService::fromEnvironment($db, new RecordingGateway());
     set_now('2026-06-15 09:00:00');
@@ -327,9 +360,9 @@ try {
         'designation' => 'Engineer',
         'email' => null,
         'pin' => $pin,
-    ]);
+    ], $adminId);
     $employeeIds[] = $fifth['id'];
-    $employees->deactivate(['employee_id' => $fifth['id']]);
+    $employees->deactivate(['employee_id' => $fifth['id']], $adminId);
     expect_api(
         401,
         static fn () => $service->checkIn(
@@ -367,7 +400,7 @@ try {
                 'pin' => '12',
             ],
         ],
-    ]);
+    ], $adminId);
     if ($import['imported'] !== 1 || $import['skipped'] !== 1 || count($import['errors']) !== 1) {
         throw new RuntimeException('Employee import did not apply valid rows and report invalid rows');
     }
@@ -386,6 +419,10 @@ try {
 } catch (Throwable $error) {
     $failure = $error;
 } finally {
+    if ($adminId !== null) {
+        $deleteActivity = $db->prepare('DELETE FROM admin_activity_log WHERE admin_id = :admin_id');
+        $deleteActivity->execute([':admin_id' => $adminId]);
+    }
     foreach ($employeeIds as $employeeId) {
         $deleteAttendance = $db->prepare('DELETE FROM attendance WHERE employee_id = :employee_id');
         $deleteAttendance->execute([':employee_id' => $employeeId]);
@@ -398,6 +435,10 @@ try {
     foreach (array_unique($rateIdentifiers) as $identifier) {
         $deleteRate = $db->prepare('DELETE FROM rate_limits WHERE identifier_hash = :hash');
         $deleteRate->execute([':hash' => hash('sha256', $identifier)]);
+    }
+    if ($adminId !== null) {
+        $deleteAdmin = $db->prepare('DELETE FROM admin_users WHERE id = :id');
+        $deleteAdmin->execute([':id' => $adminId]);
     }
 }
 

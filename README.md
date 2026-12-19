@@ -10,7 +10,7 @@ This full-stack attendance application was developed during my Frontend Develope
 
 The browser submits device-reported location. This supports attendance policy checks but is not cryptographic proof of a person's physical location.
 
-Administrator attendance record changes are captured in an application-level audit log beginning with migration 002. See the backend migration guide for scope and limits.
+Administrator attendance changes are captured in an application-level audit log beginning with migration 002. Employee creation/reactivation, deactivation, PIN changes, and imports are captured beginning with migration 003. See the backend migration guide for snapshot scope, backup, and rollback guidance.
 
 ## Local development
 
@@ -31,7 +31,7 @@ Administrator attendance record changes are captured in an application-level aud
 - Frontend: from `attendance-system/`, run `npm test`, `npm run build`, and `npm run lint`.
 - Backend: from `attendance-backend/`, run `composer test` and `composer check:syntax`.
 
-The backend PHPUnit tests use synthetic data and do not connect to a database or send email. Database-backed integration scripts under `attendance-backend/tests/integration/` verify fresh/legacy schema setup, migrations, rate limiting, attendance flows, notification failure isolation, and admin sessions; GitHub Actions runs them against an ephemeral MySQL service with synthetic data and no outbound mail.
+The backend PHPUnit tests use synthetic data and do not connect to a database or send email. Database-backed integration scripts under `attendance-backend/tests/integration/` verify fresh/legacy schema setup, migrations, rate limiting, concurrent attendance submissions, attendance flows, notification failure isolation, admin session/CSRF middleware, employee audit privacy, and synthetic performance measurements. GitHub Actions runs them against an ephemeral MySQL service with synthetic data and no outbound mail.
 
 ## Configuration and deployment
 

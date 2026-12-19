@@ -11,10 +11,10 @@ use App\Utils\Response;
 start_api_request();
 Request::requireMethod('DELETE');
 
-require_admin_session();
+$session = require_admin_session();
 
 $data = Request::json(16384);
 $database = new Database();
-(new EmployeeService($database->getConnection()))->deactivate($data);
+(new EmployeeService($database->getConnection()))->deactivate($data, $session['admin_id']);
 
 Response::success(null, 'Employee deactivated successfully');

@@ -11,10 +11,10 @@ use App\Utils\Response;
 start_api_request();
 Request::requireMethod('POST');
 
-require_admin_session();
+$session = require_admin_session();
 
 $data = Request::json(16384);
 $database = new Database();
-(new EmployeeService($database->getConnection()))->setPin($data);
+(new EmployeeService($database->getConnection()))->setPin($data, $session['admin_id']);
 
 Response::success(null, 'Employee PIN updated successfully');

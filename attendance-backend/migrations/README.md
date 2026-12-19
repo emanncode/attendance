@@ -7,7 +7,8 @@ Each migration targets its stated starting schema and is intended to be run
 
 - **New installation:** import `../database.sql`. Do not run migrations.
 - **Existing installation (legacy `database.sql`):** follow this runbook and
-  apply `001_security_hardening.sql`, then `002_attendance_audit_log.sql`.
+  apply `001_security_hardening.sql`, then `002_attendance_audit_log.sql`, then
+  `003_employee_admin_activity.sql`.
 
 `001_security_hardening.sql` deliberately contains no `CREATE DATABASE` or
 `USE` statement. Select the target database on the command line, never rely on
@@ -15,8 +16,36 @@ a default. It changes three existing tables, adds `admin_sessions` and
 `rate_limits`, and preserves every employee, attendance, and admin row.
 
 `002_attendance_audit_log.sql` adds the administrator attendance change history.
-It is separate so installations that already ran migration 001 can apply it
-without repeating that migration. Back up before each migration.
+`003_employee_admin_activity.sql` adds accountability for employee changes.
+Both are separate so installations that already ran migration 001 can apply
+them without repeating it. Back up before each migration. MySQL DDL can
+auto-commit; diagnose any partial failure against the schema and verified
+backup before retrying. Never run these migrations against production without
+explicit approval and a verified, restorable backup.
+
+## Backup, verification, and rollback
+
+`--single-transaction` gives a consistent snapshot for the InnoDB tables used
+here. Store the dump outside the repository and verify it is non-empty and has
+a recorded checksum:
+
+```bash
+backup_file=attendance_db_pre_001_YYYYMMDDHHMMSS.sql
+test -s "$backup_file"
+sha256sum "$backup_file"
+```
+
+For stronger verification, restore the dump into a separate temporary database
+and confirm its tables and row counts before proceeding. A successful dump
+command alone does not prove that the backup can be restored.
+
+There is no safe automatic down migration. Migration 001 changes columns and
+constraints relied on by the new application; migrations 002 and 003 contain
+audit history that must not be dropped as a routine rollback. If an upgrade
+must be reversed, stop application writes, preserve the failed schema and
+logs for diagnosis, then restore the verified backup to a separate database
+and rehearse any cutover and intervening-write reconciliation there. Do not
+restore over the source database until that recovery is explicitly approved.
 
 ## What migration 001 changes
 
@@ -37,6 +66,20 @@ before/after JSON containing only employee ID, date, and check-in/check-out
 times. Existing records are not backfilled; the audit starts when migration
 002 is applied. The foreign key preserves the admin identity referenced by an
 entry. This application-level append-only behavior is not tamper-proof against
+database administrators or direct database writes.
+
+## What migration 003 changes
+
+It creates `admin_activity_log` for employee creation/reactivation,
+deactivation, PIN changes, and employee imports. Employee snapshots store only
+employee ID, active state, whether a PIN is configured, and whether an email
+address is configured or changed. PIN values and hashes, names, actual email
+addresses, and import row contents are excluded. Import
+events store imported/skipped counts and affected employee IDs in the same
+transaction as the import. Import snapshots pair affected employee IDs with
+active/PIN/email-configured booleans before and after; new employees have a null
+before-state. The table starts empty and does not infer historical activity.
+This application-level accountability is not tamper-proof against
 database administrators or direct database writes.
 
 Attendance rows whose `employee_name` + `designation` does not match an
@@ -189,10 +232,13 @@ mysql -h 127.0.0.1 -u <user> -p attendance_db \
   < migrations/001_security_hardening.sql
 mysql -h 127.0.0.1 -u <user> -p attendance_db \
   < migrations/002_attendance_audit_log.sql
+mysql -h 127.0.0.1 -u <user> -p attendance_db \
+  < migrations/003_employee_admin_activity.sql
 ```
 
-If migration 001 was already applied, run only migration 002 after taking a
-verified backup.
+If migration 001 was already applied, run migration 002 if it is not present,
+then migration 003 if it is not present, each after a verified backup. Do not
+rerun a migration that has already been applied.
 
 If the preflight guard aborts, no schema changes were made. Fix the reported
 data condition and run the file again. The guard is a temporary stored
@@ -222,17 +268,20 @@ SHOW CREATE TABLE attendance;
 SHOW CREATE TABLE admin_users;
 SHOW CREATE TABLE admin_sessions;
 SHOW CREATE TABLE rate_limits;
+SHOW CREATE TABLE attendance_audit_log;
+SHOW CREATE TABLE admin_activity_log;
 
 SELECT CONSTRAINT_NAME, CONSTRAINT_TYPE
 FROM information_schema.TABLE_CONSTRAINTS
 WHERE CONSTRAINT_SCHEMA = DATABASE()
-  AND TABLE_NAME IN ('attendance', 'employees', 'admin_users', 'admin_sessions', 'rate_limits')
+  AND TABLE_NAME IN ('attendance', 'employees', 'admin_users', 'admin_sessions', 'rate_limits', 'attendance_audit_log', 'admin_activity_log')
 ORDER BY TABLE_NAME, CONSTRAINT_TYPE, CONSTRAINT_NAME;
 ```
 
-Expected after success: all row counts unchanged; new attendance and admin
-tables empty; `attendance.employee_id` populated for matching pairs and `NULL`
-only for unmatched rows; no `token`/`token_expiry` columns on `admin_users`.
+Expected after success: all employee, attendance, and administrator row counts
+unchanged; new session, rate-limit, attendance audit, and admin activity tables
+empty; `attendance.employee_id` populated for matching pairs and `NULL` only
+for unmatched rows; no `token`/`token_expiry` columns on `admin_users`.
 
 ## Rollback
 
@@ -240,19 +289,19 @@ The supported rollback is restoring the backup. DDL auto-commits, so there is
 no transaction to undo. Restoring discards every write made after the backup,
 so do it during a maintenance window.
 
+Restore into a new database so you can verify it and compare it with the
+migrated source without overwriting either one:
+
 ```bash
-mysql -h 127.0.0.1 -u <user> -p attendance_db < attendance_db_pre_001_YYYYMMDDHHMMSS.sql
+mysql -h 127.0.0.1 -u <user> -p -e \
+  'CREATE DATABASE attendance_db_rollback CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci'
+mysql -h 127.0.0.1 -u <user> -p attendance_db_rollback \
+  < attendance_db_pre_001_YYYYMMDDHHMMSS.sql
 ```
 
-The dump restores `employees`, `attendance`, and `admin_users`, but not the
-tables created by the migration. After restoring, drop them if they exist:
-
-```sql
-DROP TABLE IF EXISTS admin_sessions;
-DROP TABLE IF EXISTS rate_limits;
-```
-
-A manual reverse-DDL rollback is possible (drop the new constraints, indexes,
-columns, and tables; re-add `admin_users.token` and `token_expiry`), but the
-cleared legacy tokens cannot be recovered, and session/rate-limit data written
-after the migration would be discarded. Prefer the backup restore.
+Verify the restored schema and row counts, then plan any approved cutover and
+reconciliation of writes made since the backup. Do not overwrite the migrated
+source database until that recovery has been rehearsed and authorized. There
+is no safe automatic reverse migration: migration 001 cleared legacy tokens,
+and migrations 002/003 can contain audit entries that must not be silently
+dropped. A backup restore also does not recover writes made after the backup.

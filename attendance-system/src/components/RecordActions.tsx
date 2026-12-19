@@ -5,6 +5,7 @@ import { z } from "zod";
 import { Loader2, Pencil, Trash2 } from "lucide-react";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import AttendanceAuditHistory from "./AttendanceAuditHistory";
 import {
   Dialog,
   DialogContent,
@@ -208,6 +209,10 @@ export default function RecordActions({ record, onUpdate }: RecordActionsProps) 
 
   return (
     <div className="flex justify-end gap-2">
+      <AttendanceAuditHistory
+        attendanceId={record.id}
+        employeeName={record.employee_name}
+      />
       {/* Edit Dialog */}
       <Dialog open={editOpen} onOpenChange={handleEditOpenChange}>
         <DialogTrigger asChild>

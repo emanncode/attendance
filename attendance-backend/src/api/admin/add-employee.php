@@ -11,11 +11,11 @@ use App\Utils\Response;
 start_api_request();
 Request::requireMethod('POST');
 
-require_admin_session();
+$session = require_admin_session();
 
 $data = Request::json(32768);
 $database = new Database();
-$result = (new EmployeeService($database->getConnection()))->add($data);
+$result = (new EmployeeService($database->getConnection()))->add($data, $session['admin_id']);
 
 Response::success(
     ['id' => $result['id'], 'reactivated' => $result['reactivated']],

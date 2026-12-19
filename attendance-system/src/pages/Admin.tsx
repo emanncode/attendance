@@ -229,7 +229,6 @@ export default function Admin() {
     setActiveFilter(filter);
     setStartDate(startDate);
     setEndDate(endDate);
-    fetchRecords();
   };
 
   return (

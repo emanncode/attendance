@@ -121,6 +121,28 @@ export interface UpdateRecordPayload {
   check_out_time?: string | null;
 }
 
+export interface AttendanceAuditEntry {
+  id: number;
+  attendance_id: number;
+  operation: "created" | "updated" | "deleted";
+  changed_at: string;
+  reason: string | null;
+  before_values: {
+    employee_id: number | null;
+    date: string;
+    check_in_time: string;
+    check_out_time: string | null;
+  } | null;
+  after_values: {
+    employee_id: number | null;
+    date: string;
+    check_in_time: string;
+    check_out_time: string | null;
+  } | null;
+  admin_id: number;
+  admin_username: string;
+}
+
 export interface AddEmployeePayload {
   employee_name: string;
   designation: string;
@@ -435,6 +457,16 @@ export const getAdminEmployees = async (): Promise<
 > => {
   const response =
     await api.get<ApiResponse<AdminEmployee[]>>("/admin/get-employees.php");
+  return response.data;
+};
+
+export const getAttendanceAuditHistory = async (
+  attendanceId: number | string,
+): Promise<ApiResponse<AttendanceAuditEntry[]>> => {
+  const response = await api.get<ApiResponse<AttendanceAuditEntry[]>>(
+    "/admin/attendance-audit.php",
+    { params: { id: attendanceId } },
+  );
   return response.data;
 };
 

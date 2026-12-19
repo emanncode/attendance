@@ -85,7 +85,7 @@ final class EmployeeService
     }
 
     /** @param array<string, mixed> $data */
-    public function add(array $data): array
+    public function add(array $data, int $adminId): array
     {
         $name = Validator::requiredString($data, 'employee_name', 1, 255);
         $designation = Validator::requiredString($data, 'designation', 1, 255);
@@ -96,7 +96,7 @@ final class EmployeeService
         $this->db->beginTransaction();
         try {
             $find = $this->db->prepare(
-                'SELECT id, is_active FROM employees WHERE employee_name = :name AND designation = :designation LIMIT 1 FOR UPDATE'
+                'SELECT id, is_active, pin_hash, email FROM employees WHERE employee_name = :name AND designation = :designation LIMIT 1 FOR UPDATE'
             );
             $find->execute([':name' => $name, ':designation' => $designation]);
             $existing = $find->fetch();
@@ -117,6 +117,23 @@ final class EmployeeService
                     ':id' => (int) $existing['id'],
                 ]);
                 $id = (int) $existing['id'];
+                $this->writeAdminActivity(
+                    $adminId,
+                    $id,
+                    'employee_reactivated',
+                    [
+                        'employee_id' => $id,
+                        'is_active' => false,
+                        'pin_configured' => $existing['pin_hash'] !== null,
+                        'email_configured' => $existing['email'] !== null,
+                    ],
+                    [
+                        'employee_id' => $id,
+                        'is_active' => true,
+                        'pin_configured' => true,
+                        'email_configured' => $email !== null,
+                    ],
+                );
                 $this->db->commit();
 
                 return ['id' => $id, 'reactivated' => true];
@@ -126,24 +143,30 @@ final class EmployeeService
                 'INSERT INTO employees (employee_name, designation, email, pin_hash, is_active)
                  VALUES (:name, :designation, :email, :pin_hash, 1)'
             );
-            $insert->execute([
-                ':name' => $name,
-                ':designation' => $designation,
-                ':email' => $email,
-                ':pin_hash' => $pinHash,
-            ]);
+            try {
+                $insert->execute([
+                    ':name' => $name,
+                    ':designation' => $designation,
+                    ':email' => $email,
+                    ':pin_hash' => $pinHash,
+                ]);
+            } catch (PDOException $e) {
+                if ((string) $e->getCode() === '23000') {
+                    throw new ApiException(409, 'An employee with this name and designation already exists');
+                }
+                throw $e;
+            }
             $id = (int) $this->db->lastInsertId();
+            $this->writeAdminActivity(
+                $adminId,
+                $id,
+                'employee_created',
+                null,
+                ['employee_id' => $id, 'is_active' => true, 'pin_configured' => true, 'email_configured' => $email !== null],
+            );
             $this->db->commit();
 
             return ['id' => $id, 'reactivated' => false];
-        } catch (PDOException $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-            if ((string) $e->getCode() === '23000') {
-                throw new ApiException(409, 'An employee with this name and designation already exists');
-            }
-            throw $e;
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
@@ -153,37 +176,73 @@ final class EmployeeService
     }
 
     /** @param array<string, mixed> $data */
-    public function setPin(array $data): void
+    public function setPin(array $data, int $adminId): void
     {
         $employeeId = Validator::requiredInt($data, 'employee_id', 1);
         $pin = Validator::pin($data, 'pin', true);
         $hash = password_hash((string) $pin, PASSWORD_DEFAULT);
 
-        $stmt = $this->db->prepare('UPDATE employees SET pin_hash = :pin_hash WHERE id = :id AND is_active = 1');
-        $stmt->execute([
-            ':pin_hash' => $hash,
-            ':id' => $employeeId,
-        ]);
-
-        if ($stmt->rowCount() === 0) {
-            throw new ApiException(404, 'Employee not found');
+        $this->db->beginTransaction();
+        try {
+            $find = $this->db->prepare('SELECT id, pin_hash, email FROM employees WHERE id = :id AND is_active = 1 FOR UPDATE');
+            $find->execute([':id' => $employeeId]);
+            $employee = $find->fetch();
+            if (!is_array($employee)) {
+                throw new ApiException(404, 'Employee not found');
+            }
+            $hadPin = $employee['pin_hash'] !== null;
+            $update = $this->db->prepare('UPDATE employees SET pin_hash = :pin_hash WHERE id = :id');
+            $update->execute([':pin_hash' => $hash, ':id' => $employeeId]);
+            $this->writeAdminActivity(
+                $adminId,
+                $employeeId,
+                $hadPin ? 'employee_pin_changed' : 'employee_pin_set',
+                ['employee_id' => $employeeId, 'pin_configured' => $hadPin, 'email_configured' => $employee['email'] !== null],
+                ['employee_id' => $employeeId, 'pin_configured' => true, 'email_configured' => $employee['email'] !== null],
+            );
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
         }
     }
 
     /** @param array<string, mixed> $data */
-    public function deactivate(array $data): void
+    public function deactivate(array $data, int $adminId): void
     {
         $employeeId = Validator::requiredInt($data, 'employee_id', 1);
 
         // Soft delete keeps attendance history intact; deactivated employees
         // also lose their attendance PIN.
-        $stmt = $this->db->prepare(
-            'UPDATE employees SET is_active = 0, pin_hash = NULL WHERE id = :id AND is_active = 1'
-        );
-        $stmt->execute([':id' => $employeeId]);
-
-        if ($stmt->rowCount() === 0) {
-            throw new ApiException(404, 'Employee not found');
+        $this->db->beginTransaction();
+        try {
+            $find = $this->db->prepare('SELECT id, pin_hash, email FROM employees WHERE id = :id AND is_active = 1 FOR UPDATE');
+            $find->execute([':id' => $employeeId]);
+            $employee = $find->fetch();
+            if (!is_array($employee)) throw new ApiException(404, 'Employee not found');
+            $update = $this->db->prepare('UPDATE employees SET is_active = 0, pin_hash = NULL WHERE id = :id');
+            $update->execute([':id' => $employeeId]);
+            $this->writeAdminActivity(
+                $adminId,
+                $employeeId,
+                'employee_deactivated',
+                [
+                    'employee_id' => $employeeId,
+                    'is_active' => true,
+                    'pin_configured' => $employee['pin_hash'] !== null,
+                    'email_configured' => $employee['email'] !== null,
+                ],
+                [
+                    'employee_id' => $employeeId,
+                    'is_active' => false,
+                    'pin_configured' => false,
+                    'email_configured' => $employee['email'] !== null,
+                ],
+            );
+            $this->db->commit();
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $e;
         }
     }
 
@@ -194,7 +253,7 @@ final class EmployeeService
      * @param array<string, mixed> $data
      * @return array{imported: int, skipped: int, errors: list<string>}
      */
-    public function import(array $data): array
+    public function import(array $data, int $adminId): array
     {
         if (!array_key_exists('employees', $data) || !is_array($data['employees']) || !array_is_list($data['employees'])) {
             throw new ApiException(400, 'Field employees must be an array', [
@@ -210,7 +269,7 @@ final class EmployeeService
         }
 
         $find = $this->db->prepare(
-            'SELECT id, is_active FROM employees WHERE employee_name = :name AND designation = :designation LIMIT 1 FOR UPDATE'
+            'SELECT id, is_active, pin_hash, email FROM employees WHERE employee_name = :name AND designation = :designation LIMIT 1 FOR UPDATE'
         );
         $insert = $this->db->prepare(
             'INSERT INTO employees (employee_name, designation, email, pin_hash, is_active)
@@ -225,6 +284,7 @@ final class EmployeeService
         $imported = 0;
         $skipped = 0;
         $errors = [];
+        $importChanges = [];
 
         $this->db->beginTransaction();
         try {
@@ -265,6 +325,21 @@ final class EmployeeService
                             ':pin_hash' => $pinHash,
                             ':id' => (int) $existing['id'],
                         ]);
+                        $id = (int) $existing['id'];
+                        $importChanges[] = [
+                            'employee_id' => $id,
+                            'before' => [
+                                'is_active' => true,
+                                'pin_configured' => $existing['pin_hash'] !== null,
+                                'email_configured' => $existing['email'] !== null,
+                            ],
+                            'after' => [
+                                'is_active' => true,
+                                'pin_configured' => $pinHash !== null || $existing['pin_hash'] !== null,
+                                'email_configured' => ($email ?? $existing['email']) !== null,
+                                'email_changed' => $email !== null && $email !== $existing['email'],
+                            ],
+                        ];
                         $imported++;
                         continue;
                     }
@@ -281,6 +356,16 @@ final class EmployeeService
                         ':email' => $email,
                         ':pin_hash' => $pinHash,
                     ]);
+                    $importChanges[] = [
+                        'employee_id' => (int) $this->db->lastInsertId(),
+                        'before' => null,
+                        'after' => [
+                            'is_active' => true,
+                            'pin_configured' => true,
+                            'email_configured' => $email !== null,
+                            'email_changed' => $email !== null,
+                        ],
+                    ];
                     $imported++;
                 } catch (PDOException $e) {
                     if ((string) $e->getCode() !== '23000') {
@@ -291,6 +376,29 @@ final class EmployeeService
                 }
             }
 
+            $this->writeAdminActivity(
+                $adminId,
+                null,
+                'employees_imported',
+                ['employees' => array_map(
+                    static fn (array $change): array => [
+                        'employee_id' => $change['employee_id'],
+                        'values' => $change['before'],
+                    ],
+                    $importChanges
+                )],
+                [
+                    'imported' => $imported,
+                    'skipped' => $skipped,
+                    'employees' => array_map(
+                        static fn (array $change): array => [
+                            'employee_id' => $change['employee_id'],
+                            'values' => $change['after'],
+                        ],
+                        $importChanges
+                    ),
+                ],
+            );
             $this->db->commit();
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
@@ -304,5 +412,29 @@ final class EmployeeService
             'skipped' => $skipped,
             'errors' => $errors,
         ];
+    }
+
+    /** @param array<string, mixed>|null $before @param array<string, mixed>|null $after */
+    private function writeAdminActivity(
+        int $adminId,
+        ?int $employeeId,
+        string $operation,
+        ?array $before,
+        ?array $after,
+    ): void {
+        $stmt = $this->db->prepare(
+            'INSERT INTO admin_activity_log
+                (admin_id, entity_type, entity_id, operation, changed_at, before_values, after_values)
+             VALUES (:admin_id, :entity_type, :entity_id, :operation, :changed_at, :before_values, :after_values)'
+        );
+        $stmt->execute([
+            ':admin_id' => $adminId,
+            ':entity_type' => $employeeId === null ? 'employee_import' : 'employee',
+            ':entity_id' => $employeeId,
+            ':operation' => $operation,
+            ':changed_at' => date('Y-m-d H:i:s'),
+            ':before_values' => $before === null ? null : json_encode($before, JSON_THROW_ON_ERROR),
+            ':after_values' => $after === null ? null : json_encode($after, JSON_THROW_ON_ERROR),
+        ]);
     }
 }

@@ -11,11 +11,11 @@ use App\Utils\Response;
 start_api_request();
 Request::requireMethod('POST');
 
-require_admin_session();
+$session = require_admin_session();
 
 $data = Request::json(4_194_304);
 $database = new Database();
-$result = (new EmployeeService($database->getConnection()))->import($data);
+$result = (new EmployeeService($database->getConnection()))->import($data, $session['admin_id']);
 
 Response::success(
     $result,
